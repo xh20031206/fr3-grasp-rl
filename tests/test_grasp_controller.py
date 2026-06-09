@@ -42,25 +42,25 @@ def test_actuator_ids_resolved(grasp_controller):
     assert grasp_controller._finger_act2_id >= 0
 
 
-def test_gripper_open_applies_negative_force(grasp_controller):
-    """Verify open_gripper sets ctrl to negative force (open direction)."""
+def test_gripper_open_applies_positive_force(grasp_controller):
+    """Verify open_gripper sets ctrl to positive force (open direction)."""
     grasp_controller.open_gripper()
     data = grasp_controller.data
 
     act1_id = grasp_controller._finger_act1_id
     act2_id = grasp_controller._finger_act2_id
 
-    # Open = negative force
-    assert data.ctrl[act1_id] < 0, (
-        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected negative"
+    # Open = positive force (+Y direction)
+    assert data.ctrl[act1_id] > 0, (
+        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected positive"
     )
-    assert data.ctrl[act2_id] < 0, (
-        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected negative"
+    assert data.ctrl[act2_id] > 0, (
+        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected positive"
     )
 
 
-def test_gripper_close_applies_positive_force(grasp_controller):
-    """Verify close_gripper sets ctrl to positive force (close direction)."""
+def test_gripper_close_applies_negative_force(grasp_controller):
+    """Verify close_gripper sets ctrl to negative force (close direction)."""
     grasp_controller.open_gripper()
     grasp_controller.close_gripper()
     data = grasp_controller.data
@@ -68,12 +68,12 @@ def test_gripper_close_applies_positive_force(grasp_controller):
     act1_id = grasp_controller._finger_act1_id
     act2_id = grasp_controller._finger_act2_id
 
-    # Close = positive force
-    assert data.ctrl[act1_id] > 0, (
-        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected positive"
+    # Close = negative force (-Y direction)
+    assert data.ctrl[act1_id] < 0, (
+        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected negative"
     )
-    assert data.ctrl[act2_id] > 0, (
-        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected positive"
+    assert data.ctrl[act2_id] < 0, (
+        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected negative"
     )
 
 
