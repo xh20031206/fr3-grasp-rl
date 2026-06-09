@@ -22,7 +22,7 @@ class GraspController:
 
     # Gripper configuration
     FINGER_ACTUATOR_NAMES = ("finger_actuator1", "finger_actuator2")
-    FORCE_MAG = 5.0   # Newtons — closing/opening force
+    FORCE_MAG = 20.0   # Newtons — closing/opening force
 
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData):
         self.model = model

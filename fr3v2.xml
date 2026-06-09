@@ -204,8 +204,8 @@
     <position class="fr3v2" name="fr3v2_joint6" joint="fr3v2_joint6" kp="2000" kv="200"/>
     <position class="fr3v2" name="fr3v2_joint7" joint="fr3v2_joint7" kp="2000" kv="200"/>
     <!-- Franka Hand gripper: two independent force actuators -->
-    <general name="finger_actuator1" joint="finger_joint1" forcerange="-5 5"/>
-    <general name="finger_actuator2" joint="finger_joint2" forcerange="-5 5"/>
+    <general name="finger_actuator1" joint="finger_joint1" forcerange="-20 20"/>
+    <general name="finger_actuator2" joint="finger_joint2" forcerange="-20 20"/>
   </actuator>
 
   <contact>
