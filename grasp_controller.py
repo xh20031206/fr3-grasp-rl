@@ -49,18 +49,23 @@ class GraspController:
     # ------------------------------------------------------------------
 
     def open_gripper(self):
-        """Open the gripper by applying symmetric outward forces."""
-        # Both joints slide along +Y. Fingers are on opposite sides of center.
-        # finger1 (-Y side): -FORCE to move outward (-Y)
-        # finger2 (+Y side): +FORCE to move outward (+Y)
-        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG
+        """Open the gripper by applying symmetric outward forces.
+
+        finger_joint1 axis=(0,1,0): positive ctrl → +Y (outward)
+        finger_joint2 axis=(0,-1,0): positive ctrl → -Y (outward)
+        Both use the same sign for symmetric motion.
+        """
+        self.data.ctrl[self._finger_act1_id] = self.FORCE_MAG
         self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG
 
     def close_gripper(self):
-        """Close the gripper by applying symmetric inward forces."""
-        # finger1 (-Y side): +FORCE to move inward (+Y)
-        # finger2 (+Y side): -FORCE to move inward (-Y)
-        self.data.ctrl[self._finger_act1_id] = self.FORCE_MAG
+        """Close the gripper by applying symmetric inward forces.
+
+        finger_joint1 axis=(0,1,0): negative ctrl → -Y (inward)
+        finger_joint2 axis=(0,-1,0): negative ctrl → +Y (inward)
+        Both use the same sign for symmetric motion.
+        """
+        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG
         self.data.ctrl[self._finger_act2_id] = -self.FORCE_MAG
 
     # ------------------------------------------------------------------
