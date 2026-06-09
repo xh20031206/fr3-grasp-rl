@@ -73,7 +73,7 @@ def apply_trajectory(model, data, viewer, trajectory, ik_solver,
         If provided, must have keys 'left_site_id', 'right_site_id', 'seg20_id'.
         Marker positions are updated before each viewer.sync().
     """
-    for q in trajectory:
+    for step_i, q in enumerate(trajectory):
         for j, jnt_name in enumerate(ik_solver.JOINT_NAMES):
             jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jnt_name)
             qpos_addr = model.jnt_qposadr[jnt_id]
@@ -83,6 +83,18 @@ def apply_trajectory(model, data, viewer, trajectory, ik_solver,
             update_markers(viewer, data,
                            markers['left_site_id'], markers['right_site_id'],
                            markers['seg20_id'])
+            # Print position every 50 steps
+            if step_i % 50 == 0:
+                left = data.site_xpos[markers['left_site_id']]
+                right = data.site_xpos[markers['right_site_id']]
+                center = (left + right) / 2.0
+                rope = data.xpos[markers['seg20_id']]
+                dist = np.linalg.norm(center - rope)
+                f1 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')]]
+                f2 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint2')]]
+                print(f"    [step {step_i:3d}] EE=[{center[0]:.4f},{center[1]:.4f},{center[2]:.4f}] "
+                      f"Rope=[{rope[0]:.4f},{rope[1]:.4f},{rope[2]:.4f}] dist={dist:.4f} "
+                      f"fingers=[{f1:.4f},{f2:.4f}]")
         viewer.sync()
         time.sleep(delay)
 
@@ -120,6 +132,18 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
         pos1 = data.qpos[qpos1_addr]
         pos2 = data.qpos[qpos2_addr]
         avg_pos = (pos1 + pos2) / 2
+
+        # Print every 50 steps
+        if step % 50 == 0:
+            if markers:
+                left = data.site_xpos[markers['left_site_id']]
+                right = data.site_xpos[markers['right_site_id']]
+                center = (left + right) / 2.0
+                rope = data.xpos[markers['seg20_id']]
+                dist = np.linalg.norm(center - rope)
+                print(f"    [step {step:3d}] fingers=[{pos1:.5f},{pos2:.5f}] avg={avg_pos:.5f} "
+                      f"EE=[{center[0]:.4f},{center[1]:.4f},{center[2]:.4f}] "
+                      f"Rope=[{rope[0]:.4f},{rope[1]:.4f},{rope[2]:.4f}] dist={dist:.4f}")
 
         if avg_pos < target_pos:
             print(f"  Gripper closed at step {step}: finger_pos = {avg_pos:.5f}")
