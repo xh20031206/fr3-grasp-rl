@@ -22,8 +22,7 @@ class GraspController:
 
     # Gripper configuration
     FINGER_ACTUATOR_NAMES = ("finger_actuator1", "finger_actuator2")
-    FINGER_OPEN_POS = 0.04   # meters — fully open
-    FINGER_CLOSE_POS = 0.0   # meters — fully closed
+    FORCE_MAG = 1.0   # Newtons — gentle closing/opening force
 
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData):
         self.model = model
@@ -50,24 +49,22 @@ class GraspController:
     # ------------------------------------------------------------------
 
     def open_gripper(self):
-        """Open the gripper — fingers move apart symmetrically.
+        """Open the gripper by applying outward force.
 
-        finger_joint1 (axis=+Y): ctrl=0.04 → joint pos 0.04 → Y=+0.06
-        finger_joint2 (axis=-Y): ctrl=-0.04 → joint pos -0.04 → Y=+0.02
-        Distance: 0.04m (4cm apart)
+        finger_joint1 (axis=+Y): +FORCE → moves outward (+Y)
+        finger_joint2 (axis=-Y): +FORCE → moves outward (-Y)
         """
-        self.data.ctrl[self._finger_act1_id] = self.FINGER_OPEN_POS    # 0.04
-        self.data.ctrl[self._finger_act2_id] = -self.FINGER_OPEN_POS   # -0.04
+        self.data.ctrl[self._finger_act1_id] = self.FORCE_MAG
+        self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG
 
     def close_gripper(self):
-        """Close the gripper — fingers move to center symmetrically.
+        """Close the gripper by applying inward force.
 
-        finger_joint1 (axis=+Y): ctrl=0 → joint pos 0 → Y=+0.02
-        finger_joint2 (axis=-Y): ctrl=0 → joint pos 0 → Y=-0.02
-        Distance: 0.04m (fingers touching at center)
+        finger_joint1 (axis=+Y): -FORCE → moves inward (-Y)
+        finger_joint2 (axis=-Y): -FORCE → moves inward (+Y)
         """
-        self.data.ctrl[self._finger_act1_id] = self.FINGER_CLOSE_POS   # 0.0
-        self.data.ctrl[self._finger_act2_id] = self.FINGER_CLOSE_POS   # 0.0
+        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG
+        self.data.ctrl[self._finger_act2_id] = -self.FORCE_MAG
 
     # ------------------------------------------------------------------
     # Rope interaction
