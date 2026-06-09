@@ -50,14 +50,24 @@ class GraspController:
     # ------------------------------------------------------------------
 
     def open_gripper(self):
-        """Open the gripper to the fully open position (0.04m)."""
-        self.data.ctrl[self._finger_act1_id] = self.FINGER_OPEN_POS
-        self.data.ctrl[self._finger_act2_id] = self.FINGER_OPEN_POS
+        """Open the gripper — fingers move apart symmetrically.
+
+        finger_joint1 (axis=+Y): ctrl=0.04 → joint pos 0.04 → Y=+0.06
+        finger_joint2 (axis=-Y): ctrl=-0.04 → joint pos -0.04 → Y=+0.02
+        Distance: 0.04m (4cm apart)
+        """
+        self.data.ctrl[self._finger_act1_id] = self.FINGER_OPEN_POS    # 0.04
+        self.data.ctrl[self._finger_act2_id] = -self.FINGER_OPEN_POS   # -0.04
 
     def close_gripper(self):
-        """Close the gripper to the fully closed position (0.0m)."""
-        self.data.ctrl[self._finger_act1_id] = self.FINGER_CLOSE_POS
-        self.data.ctrl[self._finger_act2_id] = self.FINGER_CLOSE_POS
+        """Close the gripper — fingers move to center symmetrically.
+
+        finger_joint1 (axis=+Y): ctrl=0 → joint pos 0 → Y=+0.02
+        finger_joint2 (axis=-Y): ctrl=0 → joint pos 0 → Y=-0.02
+        Distance: 0.04m (fingers touching at center)
+        """
+        self.data.ctrl[self._finger_act1_id] = self.FINGER_CLOSE_POS   # 0.0
+        self.data.ctrl[self._finger_act2_id] = self.FINGER_CLOSE_POS   # 0.0
 
     # ------------------------------------------------------------------
     # Rope interaction

@@ -194,7 +194,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     # ================================================================
     print_status("STEP 3 / 6: Descend to rope")
     descend_pos = grasp_pos.copy()
-    descend_pos[2] += 0.02
+    descend_pos[2] += 0.005
     trajectory = ik_solver.solve_with_interpolation(descend_pos, n_steps=200)
     if trajectory:
         apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers)
