@@ -49,22 +49,22 @@ class GraspController:
     # ------------------------------------------------------------------
 
     def open_gripper(self):
-        """Open the gripper by applying outward force.
+        """Open the gripper by applying symmetric outward forces.
 
-        finger_joint1 (axis=+Y): +FORCE → moves outward (+Y)
-        finger_joint2 (axis=-Y): +FORCE → moves outward (-Y)
+        finger_joint1 (axis=+Y): +FORCE → +Y (outward)
+        finger_joint2 (axis=-Y): -FORCE → +Y along -axis = -Y (outward)
         """
-        self.data.ctrl[self._finger_act1_id] = self.FORCE_MAG
-        self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG
+        self.data.ctrl[self._finger_act1_id] = self.FORCE_MAG    # +1N
+        self.data.ctrl[self._finger_act2_id] = -self.FORCE_MAG   # -1N
 
     def close_gripper(self):
-        """Close the gripper by applying inward force.
+        """Close the gripper by applying symmetric inward forces.
 
-        finger_joint1 (axis=+Y): -FORCE → moves inward (-Y)
-        finger_joint2 (axis=-Y): -FORCE → moves inward (+Y)
+        finger_joint1 (axis=+Y): -FORCE → -Y (inward toward center)
+        finger_joint2 (axis=-Y): +FORCE → -Y along -axis = +Y (inward toward center)
         """
-        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG
-        self.data.ctrl[self._finger_act2_id] = -self.FORCE_MAG
+        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG   # -1N
+        self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG    # +1N
 
     # ------------------------------------------------------------------
     # Rope interaction
