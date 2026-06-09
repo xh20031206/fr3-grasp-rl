@@ -42,28 +42,26 @@ def test_actuator_ids_resolved(grasp_controller):
     assert grasp_controller._finger_act2_id >= 0
 
 
-def test_gripper_open_applies_positive_force(grasp_controller):
-    """Verify open_gripper applies positive force to both actuators."""
+def test_gripper_open_sets_position(grasp_controller):
+    """Verify open_gripper sets ctrl to 0.04 (open position)."""
     grasp_controller.open_gripper()
     data = grasp_controller.data
 
-    # Open: both get +FORCE (axis directions handle symmetry)
-    assert data.ctrl[grasp_controller._finger_act1_id] > 0
-    assert data.ctrl[grasp_controller._finger_act2_id] > 0
+    assert data.ctrl[grasp_controller._finger_act1_id] == pytest.approx(0.04, abs=1e-6)
+    assert data.ctrl[grasp_controller._finger_act2_id] == pytest.approx(0.04, abs=1e-6)
 
 
-def test_gripper_close_applies_negative_force(grasp_controller):
-    """Verify close_gripper applies negative force to both actuators."""
+def test_gripper_close_sets_position(grasp_controller):
+    """Verify close_gripper sets ctrl to 0.0 (closed position)."""
     grasp_controller.close_gripper()
     data = grasp_controller.data
 
-    # Close: both get -FORCE (axis directions handle symmetry)
-    assert data.ctrl[grasp_controller._finger_act1_id] < 0
-    assert data.ctrl[grasp_controller._finger_act2_id] < 0
+    assert data.ctrl[grasp_controller._finger_act1_id] == pytest.approx(0.0, abs=1e-6)
+    assert data.ctrl[grasp_controller._finger_act2_id] == pytest.approx(0.0, abs=1e-6)
 
 
-def test_gripper_open_close_opposite_directions(grasp_controller):
-    """Verify open and close apply opposite forces (same sign for both)."""
+def test_gripper_open_close_symmetry(grasp_controller):
+    """Verify open and close use same value for both fingers."""
     grasp_controller.open_gripper()
     open_f1 = grasp_controller.data.ctrl[grasp_controller._finger_act1_id]
     open_f2 = grasp_controller.data.ctrl[grasp_controller._finger_act2_id]
@@ -72,10 +70,7 @@ def test_gripper_open_close_opposite_directions(grasp_controller):
     close_f1 = grasp_controller.data.ctrl[grasp_controller._finger_act1_id]
     close_f2 = grasp_controller.data.ctrl[grasp_controller._finger_act2_id]
 
-    # Open and close are opposite
-    assert open_f1 == pytest.approx(-close_f1, rel=1e-6)
-    assert open_f2 == pytest.approx(-close_f2, rel=1e-6)
-    # Both fingers get the same value (symmetry via axis direction)
+    # Both fingers get the same value (symmetric)
     assert open_f1 == pytest.approx(open_f2, rel=1e-6)
     assert close_f1 == pytest.approx(close_f2, rel=1e-6)
 

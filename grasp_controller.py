@@ -22,7 +22,8 @@ class GraspController:
 
     # Gripper configuration
     FINGER_ACTUATOR_NAMES = ("finger_actuator1", "finger_actuator2")
-    FORCE_MAG = 5.0      # Newtons — force magnitude per finger
+    FINGER_OPEN_POS = 0.04   # meters — fully open
+    FINGER_CLOSE_POS = 0.0   # meters — fully closed
 
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData):
         self.model = model
@@ -49,24 +50,14 @@ class GraspController:
     # ------------------------------------------------------------------
 
     def open_gripper(self):
-        """Open the gripper by applying symmetric outward forces.
-
-        finger_joint1 axis=(0,1,0): positive ctrl → +Y (outward)
-        finger_joint2 axis=(0,-1,0): positive ctrl → -Y (outward)
-        Both use the same sign for symmetric motion.
-        """
-        self.data.ctrl[self._finger_act1_id] = self.FORCE_MAG
-        self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG
+        """Open the gripper to the fully open position (0.04m)."""
+        self.data.ctrl[self._finger_act1_id] = self.FINGER_OPEN_POS
+        self.data.ctrl[self._finger_act2_id] = self.FINGER_OPEN_POS
 
     def close_gripper(self):
-        """Close the gripper by applying symmetric inward forces.
-
-        finger_joint1 axis=(0,1,0): negative ctrl → -Y (inward)
-        finger_joint2 axis=(0,-1,0): negative ctrl → +Y (inward)
-        Both use the same sign for symmetric motion.
-        """
-        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG
-        self.data.ctrl[self._finger_act2_id] = -self.FORCE_MAG
+        """Close the gripper to the fully closed position (0.0m)."""
+        self.data.ctrl[self._finger_act1_id] = self.FINGER_CLOSE_POS
+        self.data.ctrl[self._finger_act2_id] = self.FINGER_CLOSE_POS
 
     # ------------------------------------------------------------------
     # Rope interaction
