@@ -42,50 +42,55 @@ def test_actuator_ids_resolved(grasp_controller):
     assert grasp_controller._finger_act2_id >= 0
 
 
-def test_gripper_open_applies_positive_force(grasp_controller):
-    """Verify open_gripper sets ctrl to positive force (open direction)."""
+def test_gripper_open_applies_symmetric_outward_force(grasp_controller):
+    """Verify open_gripper applies symmetric outward forces."""
     grasp_controller.open_gripper()
     data = grasp_controller.data
 
     act1_id = grasp_controller._finger_act1_id
     act2_id = grasp_controller._finger_act2_id
 
-    # Open = positive force (+Y direction)
-    assert data.ctrl[act1_id] > 0, (
-        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected positive"
+    # Open: finger1 (-Y side) gets -FORCE, finger2 (+Y side) gets +FORCE
+    assert data.ctrl[act1_id] < 0, (
+        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected negative (outward)"
     )
     assert data.ctrl[act2_id] > 0, (
-        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected positive"
+        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected positive (outward)"
     )
 
 
-def test_gripper_close_applies_negative_force(grasp_controller):
-    """Verify close_gripper sets ctrl to negative force (close direction)."""
-    grasp_controller.open_gripper()
+def test_gripper_close_applies_symmetric_inward_force(grasp_controller):
+    """Verify close_gripper applies symmetric inward forces."""
     grasp_controller.close_gripper()
     data = grasp_controller.data
 
     act1_id = grasp_controller._finger_act1_id
     act2_id = grasp_controller._finger_act2_id
 
-    # Close = negative force (-Y direction)
-    assert data.ctrl[act1_id] < 0, (
-        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected negative"
+    # Close: finger1 (-Y side) gets +FORCE, finger2 (+Y side) gets -FORCE
+    assert data.ctrl[act1_id] > 0, (
+        f"finger_actuator1 ctrl={data.ctrl[act1_id]}, expected positive (inward)"
     )
     assert data.ctrl[act2_id] < 0, (
-        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected negative"
+        f"finger_actuator2 ctrl={data.ctrl[act2_id]}, expected negative (inward)"
     )
 
 
-def test_gripper_open_close_symmetry(grasp_controller):
-    """Verify open and close use same magnitude, opposite sign."""
+def test_gripper_open_close_opposite_directions(grasp_controller):
+    """Verify open and close apply opposite forces per finger."""
     grasp_controller.open_gripper()
-    open_val = grasp_controller.data.ctrl[grasp_controller._finger_act1_id]
+    open_f1 = grasp_controller.data.ctrl[grasp_controller._finger_act1_id]
+    open_f2 = grasp_controller.data.ctrl[grasp_controller._finger_act2_id]
 
     grasp_controller.close_gripper()
-    close_val = grasp_controller.data.ctrl[grasp_controller._finger_act1_id]
+    close_f1 = grasp_controller.data.ctrl[grasp_controller._finger_act1_id]
+    close_f2 = grasp_controller.data.ctrl[grasp_controller._finger_act2_id]
 
-    assert abs(open_val) == pytest.approx(abs(close_val), rel=1e-6)
+    # Open and close are opposite directions per finger
+    assert open_f1 == pytest.approx(-close_f1, rel=1e-6)
+    assert open_f2 == pytest.approx(-close_f2, rel=1e-6)
+    # Same magnitude
+    assert abs(open_f1) == pytest.approx(abs(open_f2), rel=1e-6)
 
 
 def test_get_rope_grasp_point(grasp_controller):
