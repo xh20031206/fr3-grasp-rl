@@ -168,7 +168,7 @@
                             <geom mesh="finger_0" material="off_white" class="visual"/>
                             <geom mesh="finger_1" material="black" class="visual"/>
                             <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
-                                  class="collision" solref="0.01 1" solimp="0.95 0.99 0.01"
+                                  class="collision" solref="0.1 1" solimp="0.95 0.99 0.01"
                                   friction="1.0 0.01 0.01"/>
                             <site name="finger_left_site" pos="0 0 0.045" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
@@ -178,7 +178,7 @@
                             <geom mesh="finger_0" material="off_white" class="visual"/>
                             <geom mesh="finger_1" material="black" class="visual"/>
                             <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
-                                  class="collision" solref="0.01 1" solimp="0.95 0.99 0.01"
+                                  class="collision" solref="0.1 1" solimp="0.95 0.99 0.01"
                                   friction="1.0 0.01 0.01"/>
                             <site name="finger_right_site" pos="0 0 0.045" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
@@ -204,8 +204,8 @@
     <position class="fr3v2" name="fr3v2_joint6" joint="fr3v2_joint6" kp="2000" kv="200"/>
     <position class="fr3v2" name="fr3v2_joint7" joint="fr3v2_joint7" kp="2000" kv="200"/>
     <!-- Franka Hand gripper: two independent position actuators -->
-    <position name="finger_actuator1" joint="finger_joint1" kp="100" kv="10"/>
-    <position name="finger_actuator2" joint="finger_joint2" kp="100" kv="10"/>
+    <position name="finger_actuator1" joint="finger_joint1" kp="20" kv="5"/>
+    <position name="finger_actuator2" joint="finger_joint2" kp="20" kv="5"/>
   </actuator>
 
   <contact>
