@@ -131,7 +131,7 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
 
         pos1 = data.qpos[qpos1_addr]
         pos2 = data.qpos[qpos2_addr]
-        avg_pos = (pos1 + pos2) / 2
+        finger_dist = abs(pos1 - pos2)
 
         # Print every 50 steps
         if step % 50 == 0:
@@ -140,16 +140,16 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
                 right = data.site_xpos[markers['right_site_id']]
                 center = (left + right) / 2.0
                 rope = data.xpos[markers['seg20_id']]
-                dist = np.linalg.norm(center - rope)
-                print(f"    [step {step:3d}] fingers=[{pos1:.5f},{pos2:.5f}] avg={avg_pos:.5f} "
+                ee_rope_dist = np.linalg.norm(center - rope)
+                print(f"    [step {step:3d}] fingers=[{pos1:.5f},{pos2:.5f}] gap={finger_dist:.5f} "
                       f"EE=[{center[0]:.4f},{center[1]:.4f},{center[2]:.4f}] "
-                      f"Rope=[{rope[0]:.4f},{rope[1]:.4f},{rope[2]:.4f}] dist={dist:.4f}")
+                      f"Rope=[{rope[0]:.4f},{rope[1]:.4f},{rope[2]:.4f}] dist={ee_rope_dist:.4f}")
 
-        if avg_pos < target_pos:
-            print(f"  Gripper closed at step {step}: finger_pos = {avg_pos:.5f}")
+        if finger_dist < target_pos:
+            print(f"  Gripper closed at step {step}: finger_gap = {finger_dist:.5f}")
             return True
 
-    print(f"  Gripper timeout: finger_pos = {avg_pos:.5f}")
+    print(f"  Gripper timeout: finger_gap = {finger_dist:.5f}")
     return False
 
 
@@ -241,7 +241,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     grasp_ctrl.close_gripper()
     gripper_closed = wait_for_gripper_close(
         model, data, viewer, current_joint_angles,
-        target_pos=0.005, max_steps=500, markers=markers,
+        target_pos=0.025, max_steps=500, markers=markers,
     )
     print(f"  Gripper fully closed: {gripper_closed}")
     print_rope_positions(model, data, "After gripper close")
