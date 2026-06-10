@@ -170,7 +170,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     # --- Set rope position manually ---
     rope_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free')
     rope_qpos_addr = model.jnt_qposadr[rope_joint_id]
-    data.qpos[rope_qpos_addr] = 0.5
+    data.qpos[rope_qpos_addr] = 0.6
     data.qpos[rope_qpos_addr + 1] = 0.0
     data.qpos[rope_qpos_addr + 2] = 0.108
     data.qpos[rope_qpos_addr + 3] = 1.0  # quaternion w=1
@@ -323,7 +323,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     # 重新设置绳索位置
     rope_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free')
     rope_qpos_addr = model.jnt_qposadr[rope_joint_id]
-    data.qpos[rope_qpos_addr] = 0.5
+    data.qpos[rope_qpos_addr] = 0.6
     data.qpos[rope_qpos_addr + 1] = 0.0
     data.qpos[rope_qpos_addr + 2] = 0.108
     data.qpos[rope_qpos_addr + 3] = 1.0
@@ -365,7 +365,7 @@ def main():
     # 设置绳索位置
     rope_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free')
     rope_qpos_addr = model.jnt_qposadr[rope_joint_id]
-    data.qpos[rope_qpos_addr] = 0.5
+    data.qpos[rope_qpos_addr] = 0.6
     data.qpos[rope_qpos_addr + 1] = 0.0
     data.qpos[rope_qpos_addr + 2] = 0.108
     data.qpos[rope_qpos_addr + 3] = 1.0
