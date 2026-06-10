@@ -28,11 +28,11 @@
       <geom name="cube_geom" type="box" size="0.05 0.05 0.05" material="cube_mat"/>
     </body>
 
-    <!-- 长方体绳索: 放在正方体顶部 -->
-    <body name="rope_base" pos="0.6 0 0.11">
+    <!-- 长方体绳索: 放在正方体顶部 (方块顶部 z=0.1, 绳索半高 0.008) -->
+    <body name="rope_base" pos="0.6 0 0.108">
       <freejoint name="rope_free"/>
-      <inertial mass="0.2" pos="0 0 0" diaginertia="0.001 0.001 0.001"/>
-      <geom name="rope_geom" type="box" size="0.1 0.008 0.008"
+      <inertial mass="0.05" pos="0 0 0" diaginertia="0.0001 0.0001 0.0001"/>
+      <geom name="rope_geom" type="box" size="0.04 0.008 0.008"
             material="rope_mat" condim="4"
             friction="5.0 0.01 0.001" solref="0.02 1" solimp="0.9 0.95 0.001 0.5 2"/>
     </body>
