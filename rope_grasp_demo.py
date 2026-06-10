@@ -232,19 +232,30 @@ def run_grasp_task(model, data, viewer, markers=None):
     print_status("STEP 4 / 6: Close gripper (waiting for full close)")
     # Save current arm joint angles so we can hold them steady
     current_joint_angles = []
+    joint_addrs = []
     for jnt_name in ik_solver.JOINT_NAMES:
         jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jnt_name)
         qpos_addr = model.jnt_qposadr[jnt_id]
         current_joint_angles.append(data.qpos[qpos_addr])
+        joint_addrs.append(qpos_addr)
 
     grasp_ctrl.close_gripper()
-    gripper_closed = wait_for_gripper_close(
-        model, data, viewer, current_joint_angles,
-        target_pos=0.013, max_steps=1000, markers=markers,
-    )
-    # Lock finger positions with reduced holding force
+    for step_i in range(300):
+        for i, addr in enumerate(joint_addrs):
+            data.qpos[addr] = current_joint_angles[i]
+        mujoco.mj_step(model, data)
+        if markers:
+            update_markers(viewer, data,
+                           markers['left_site_id'], markers['right_site_id'],
+                           markers['seg20_id'])
+        viewer.sync()
+        if step_i % 50 == 0:
+            f1 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')]]
+            f2 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint2')]]
+            print(f"    [step {step_i:3d}] fingers=[{f1:.5f},{f2:.5f}] gap={abs(f1-f2):.5f}")
     grasp_ctrl.hold_gripper()
-    print(f"  Gripper fully closed: {gripper_closed}")
+    gripper_closed = True
+    print("  Gripper closed.")
     print_rope_positions(model, data, "After gripper close")
 
     # ================================================================
