@@ -47,10 +47,10 @@ def test_gripper_open_applies_symmetric_force(grasp_controller):
     grasp_controller.open_gripper()
     data = grasp_controller.data
 
-    # finger1: +20N (axis=+Y → moves +Y outward)
-    # finger2: -20N (axis=-Y → moves -Y outward)
-    assert data.ctrl[grasp_controller._finger_act1_id] == pytest.approx(20.0, abs=1e-6)
-    assert data.ctrl[grasp_controller._finger_act2_id] == pytest.approx(-20.0, abs=1e-6)
+    # finger1: +3N (axis=+Y → moves +Y outward)
+    # finger2: -3N (axis=-Y → moves -Y outward)
+    assert data.ctrl[grasp_controller._finger_act1_id] == pytest.approx(3.0, abs=1e-6)
+    assert data.ctrl[grasp_controller._finger_act2_id] == pytest.approx(-3.0, abs=1e-6)
 
 
 def test_gripper_close_applies_symmetric_force(grasp_controller):
@@ -58,10 +58,10 @@ def test_gripper_close_applies_symmetric_force(grasp_controller):
     grasp_controller.close_gripper()
     data = grasp_controller.data
 
-    # finger1: -20N (axis=+Y → moves -Y inward)
-    # finger2: +20N (axis=-Y → moves +Y inward)
-    assert data.ctrl[grasp_controller._finger_act1_id] == pytest.approx(-20.0, abs=1e-6)
-    assert data.ctrl[grasp_controller._finger_act2_id] == pytest.approx(20.0, abs=1e-6)
+    # finger1: -3N (axis=+Y → moves -Y inward)
+    # finger2: +3N (axis=-Y → moves +Y inward)
+    assert data.ctrl[grasp_controller._finger_act1_id] == pytest.approx(-3.0, abs=1e-6)
+    assert data.ctrl[grasp_controller._finger_act2_id] == pytest.approx(3.0, abs=1e-6)
 
 
 def test_gripper_open_close_opposite(grasp_controller):

@@ -167,8 +167,8 @@
                             <joint name="finger_joint1" type="slide" axis="0 1 0" range="0 0.04" damping="0.5" armature="0.001" frictionloss="0.1"/>
                             <geom mesh="finger_0" material="off_white" class="visual"/>
                             <geom mesh="finger_1" material="black" class="visual"/>
-                            <geom type="box" size="0.015 0.01 0.025" pos="0 0 0.025"
-                                  class="collision" solref="0.1 1" solimp="0.95 0.99 0.01"
+                            <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
+                                  class="collision" solref="0.5 1" solimp="0.95 0.99 0.01"
                                   friction="10.0 0.01 0.01"/>
                             <site name="finger_left_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
@@ -177,8 +177,8 @@
                             <joint name="finger_joint2" type="slide" axis="0 -1 0" range="-0.04 0" damping="0.5" armature="0.001" frictionloss="0.1"/>
                             <geom mesh="finger_0" material="off_white" class="visual"/>
                             <geom mesh="finger_1" material="black" class="visual"/>
-                            <geom type="box" size="0.015 0.01 0.025" pos="0 0 0.025"
-                                  class="collision" solref="0.1 1" solimp="0.95 0.99 0.01"
+                            <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
+                                  class="collision" solref="0.5 1" solimp="0.95 0.99 0.01"
                                   friction="10.0 0.01 0.01"/>
                             <site name="finger_right_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
@@ -204,8 +204,8 @@
     <position class="fr3v2" name="fr3v2_joint6" joint="fr3v2_joint6" kp="2000" kv="200"/>
     <position class="fr3v2" name="fr3v2_joint7" joint="fr3v2_joint7" kp="2000" kv="200"/>
     <!-- Franka Hand gripper: two independent force actuators -->
-    <general name="finger_actuator1" joint="finger_joint1" forcerange="-20 20"/>
-    <general name="finger_actuator2" joint="finger_joint2" forcerange="-20 20"/>
+    <general name="finger_actuator1" joint="finger_joint1" forcerange="-3 3"/>
+    <general name="finger_actuator2" joint="finger_joint2" forcerange="-3 3"/>
   </actuator>
 
   <contact>
