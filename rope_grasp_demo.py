@@ -55,7 +55,7 @@ def update_markers(viewer, data, left_site_id, right_site_id, seg20_id):
 
 
 def apply_trajectory(model, data, viewer, trajectory, ik_solver,
-                     delay=0.02, markers=None):
+                     delay=0.02, markers=None, grasp_ctrl=None):
     """Apply a joint trajectory step-by-step with viewer sync and delay.
 
     Parameters
@@ -71,13 +71,17 @@ def apply_trajectory(model, data, viewer, trajectory, ik_solver,
         Seconds to wait between steps (default 0.02 = 20 ms).
     markers : dict or None
         If provided, must have keys 'left_site_id', 'right_site_id', 'seg20_id'.
-        Marker positions are updated before each viewer.sync().
+    grasp_ctrl : GraspController or None
+        If provided, update_grasp() is called each step to maintain
+        the virtual grasp constraint during lifting.
     """
     for step_i, q in enumerate(trajectory):
         for j, jnt_name in enumerate(ik_solver.JOINT_NAMES):
             jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jnt_name)
             qpos_addr = model.jnt_qposadr[jnt_id]
             data.qpos[qpos_addr] = q[j]
+        if grasp_ctrl:
+            grasp_ctrl.update_grasp()
         mujoco.mj_forward(model, data)
         if markers:
             update_markers(viewer, data,
@@ -245,6 +249,8 @@ def run_grasp_task(model, data, viewer, markers=None):
     )
     # Lock finger positions with reduced holding force
     grasp_ctrl.hold_gripper()
+    if gripper_closed:
+        grasp_ctrl.create_grasp_constraint(20)
     print(f"  Gripper fully closed: {gripper_closed}")
     print_rope_positions(model, data, "After gripper close")
 
@@ -258,7 +264,7 @@ def run_grasp_task(model, data, viewer, markers=None):
         lift_pos[2] += 0.15
         trajectory = ik_solver.solve_with_interpolation(lift_pos, n_steps=200)
         if trajectory:
-            apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers)
+            apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers, grasp_ctrl=grasp_ctrl)
             print("  Lifted rope.")
         else:
             print("  WARNING: IK failed for lift.")
@@ -275,13 +281,14 @@ def run_grasp_task(model, data, viewer, markers=None):
 
         trajectory = ik_solver.solve_with_interpolation(move_target, n_steps=200)
         if trajectory:
-            apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers)
+            apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers, grasp_ctrl=grasp_ctrl)
             print("  Moved to release position.")
         else:
             print("  WARNING: IK failed for sideways move.")
 
         # Release
         grasp_ctrl.open_gripper()
+        grasp_ctrl.remove_grasp_constraint()
         for _ in range(50):
             mujoco.mj_step(model, data)
             if markers:

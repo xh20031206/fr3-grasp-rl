@@ -118,26 +118,12 @@ def test_check_grasp_success_false_when_not_grasping(grasp_controller):
     assert not result
 
 
-def test_no_virtual_constraint_attributes(grasp_controller):
-    """Verify virtual constraint attributes are removed."""
-    assert not hasattr(grasp_controller, 'is_grasped')
-    assert not hasattr(grasp_controller, '_grasp_segment_idx')
-    assert not hasattr(grasp_controller, '_grasp_offset')
-
-
-def test_no_update_grasp_method(grasp_controller):
-    """Verify update_grasp method is removed."""
-    assert not hasattr(grasp_controller, 'update_grasp')
-
-
-def test_no_create_grasp_constraint_method(grasp_controller):
-    """Verify create_grasp_constraint method is removed."""
-    assert not hasattr(grasp_controller, 'create_grasp_constraint')
-
-
-def test_no_remove_grasp_constraint_method(grasp_controller):
-    """Verify remove_grasp_constraint method is removed."""
-    assert not hasattr(grasp_controller, 'remove_grasp_constraint')
+def test_create_grasp_constraint(grasp_controller):
+    """Verify grasp constraint can be created and removed."""
+    grasp_controller.create_grasp_constraint(segment_idx=20)
+    assert grasp_controller._grasp_active is True
+    grasp_controller.remove_grasp_constraint()
+    assert grasp_controller._grasp_active is False
 
 
 if __name__ == "__main__":
