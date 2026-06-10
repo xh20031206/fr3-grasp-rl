@@ -22,7 +22,8 @@ class GraspController:
 
     # Gripper configuration
     FINGER_ACTUATOR_NAMES = ("finger_actuator1", "finger_actuator2")
-    FORCE_MAG = 3.0   # Newtons — closing/opening force
+    FINGER_OPEN = 0.04   # meters — open position
+    FINGER_CLOSE = 0.0   # meters — closed position (fingers touch at center)
 
     def __init__(self, model: mujoco.MjModel, data: mujoco.MjData):
         self.model = model
@@ -49,28 +50,18 @@ class GraspController:
     # ------------------------------------------------------------------
 
     def open_gripper(self):
-        """Open the gripper by applying symmetric outward forces.
-
-        finger_joint1 (axis=+Y): +FORCE → +Y (outward)
-        finger_joint2 (axis=-Y): -FORCE → +Y along -axis = -Y (outward)
-        """
-        self.data.ctrl[self._finger_act1_id] = self.FORCE_MAG    # +1N
-        self.data.ctrl[self._finger_act2_id] = -self.FORCE_MAG   # -1N
+        """Open the gripper to fully open position."""
+        self.data.ctrl[self._finger_act1_id] = self.FINGER_OPEN
+        self.data.ctrl[self._finger_act2_id] = -self.FINGER_OPEN
 
     def close_gripper(self):
-        """Close the gripper by applying symmetric inward forces.
-
-        finger_joint1 (axis=+Y): -FORCE → -Y (inward toward center)
-        finger_joint2 (axis=-Y): +FORCE → -Y along -axis = +Y (inward toward center)
-        """
-        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG   # -20N
-        self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG    # +20N
+        """Close the gripper to fully closed position (fingers at center)."""
+        self.data.ctrl[self._finger_act1_id] = self.FINGER_CLOSE
+        self.data.ctrl[self._finger_act2_id] = self.FINGER_CLOSE
 
     def hold_gripper(self):
-        """Hold the gripper with reduced force to maintain grip."""
-        hold = self.FORCE_MAG * 0.25  # 25% of closing force
-        self.data.ctrl[self._finger_act1_id] = -hold
-        self.data.ctrl[self._finger_act2_id] = hold
+        """Hold the gripper at closed position."""
+        self.close_gripper()
 
     # ------------------------------------------------------------------
     # Rope interaction
