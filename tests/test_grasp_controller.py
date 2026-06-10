@@ -118,13 +118,5 @@ def test_check_grasp_success_false_when_not_grasping(grasp_controller):
     assert not result
 
 
-def test_create_grasp_constraint(grasp_controller):
-    """Verify grasp constraint can be created and removed."""
-    grasp_controller.create_grasp_constraint(segment_idx=20)
-    assert grasp_controller._grasp_active is True
-    grasp_controller.remove_grasp_constraint()
-    assert grasp_controller._grasp_active is False
-
-
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

@@ -73,54 +73,6 @@ class GraspController:
         self.data.ctrl[self._finger_act2_id] = hold
 
     # ------------------------------------------------------------------
-    # Grasp constraint (for lifting flexible objects)
-    # ------------------------------------------------------------------
-
-    def create_grasp_constraint(self, segment_idx: int = 20):
-        """Record offset between gripper and rope segment for constraint-based lifting.
-
-        After the gripper closes around the rope, call this to record the
-        relative position. Then call update_grasp() each step during lifting
-        to keep the rope following the gripper.
-        """
-        self._grasp_segment_idx = segment_idx
-        gripper_pos = self._get_gripper_pos()
-        rope_pos = self.get_rope_grasp_point(segment_idx)
-        self._grasp_offset = rope_pos - gripper_pos
-        self._grasp_active = True
-
-    def update_grasp(self):
-        """Move rope to follow gripper during lifting (virtual constraint).
-
-        Directly modifies rope_base freejoint qpos to maintain the
-        offset recorded by create_grasp_constraint().
-        """
-        if not getattr(self, '_grasp_active', False):
-            return
-
-        gripper_pos = self._get_gripper_pos()
-        expected_rope_pos = gripper_pos + self._grasp_offset
-        rope_pos = self.get_rope_grasp_point(self._grasp_segment_idx)
-        delta = expected_rope_pos - rope_pos
-
-        rope_joint_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free'
-        )
-        if rope_joint_id < 0:
-            return
-
-        rope_qpos_addr = self.model.jnt_qposadr[rope_joint_id]
-        self.data.qpos[rope_qpos_addr] += delta[0]
-        self.data.qpos[rope_qpos_addr + 1] += delta[1]
-        self.data.qpos[rope_qpos_addr + 2] += delta[2]
-
-    def remove_grasp_constraint(self):
-        """Remove the virtual grasp constraint."""
-        self._grasp_active = False
-        self._grasp_segment_idx = None
-        self._grasp_offset = None
-
-    # ------------------------------------------------------------------
     # Rope interaction
     # ------------------------------------------------------------------
 

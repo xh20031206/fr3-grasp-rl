@@ -169,7 +169,7 @@
                             <geom mesh="finger_1" material="black" class="visual"/>
                             <geom type="box" size="0.015 0.01 0.025" pos="0 0 0.025"
                                   class="collision" solref="0.1 1" solimp="0.95 0.99 0.01"
-                                  friction="2.0 0.01 0.01"/>
+                                  friction="10.0 0.01 0.01"/>
                             <site name="finger_left_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
                           <body name="right_finger" pos="0 -0.005 0.0584" quat="0 0 0 1">
@@ -179,7 +179,7 @@
                             <geom mesh="finger_1" material="black" class="visual"/>
                             <geom type="box" size="0.015 0.01 0.025" pos="0 0 0.025"
                                   class="collision" solref="0.1 1" solimp="0.95 0.99 0.01"
-                                  friction="2.0 0.01 0.01"/>
+                                  friction="10.0 0.01 0.01"/>
                             <site name="finger_right_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
                         </body>
