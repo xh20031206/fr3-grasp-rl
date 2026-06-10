@@ -23,7 +23,7 @@
        ============================================================ -->
   <default>
     <default class="rope">
-      <joint type="ball" damping="0.005" armature="0.0001" stiffness="1.0"/>
+      <joint type="ball" damping="0.05" armature="0.001" stiffness="1.0"/>
       <geom type="capsule" fromto="0 0 0 0.0050 0 0" size="0.008"
              mass="0.005" material="rope_mat" condim="4"
              friction="2.0 0.01 0.01" solref="0.001 1" solimp="0.95 0.99 0.001 0.5 2"/>

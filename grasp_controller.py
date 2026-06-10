@@ -63,8 +63,14 @@ class GraspController:
         finger_joint1 (axis=+Y): -FORCE → -Y (inward toward center)
         finger_joint2 (axis=-Y): +FORCE → -Y along -axis = +Y (inward toward center)
         """
-        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG   # -1N
-        self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG    # +1N
+        self.data.ctrl[self._finger_act1_id] = -self.FORCE_MAG   # -20N
+        self.data.ctrl[self._finger_act2_id] = self.FORCE_MAG    # +20N
+
+    def hold_gripper(self):
+        """Hold the gripper with reduced force to maintain grip."""
+        hold = self.FORCE_MAG * 0.25  # 25% of closing force
+        self.data.ctrl[self._finger_act1_id] = -hold
+        self.data.ctrl[self._finger_act2_id] = hold
 
     # ------------------------------------------------------------------
     # Rope interaction

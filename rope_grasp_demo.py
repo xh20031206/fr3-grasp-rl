@@ -243,6 +243,8 @@ def run_grasp_task(model, data, viewer, markers=None):
         model, data, viewer, current_joint_angles,
         target_pos=0.015, max_steps=1000, markers=markers,
     )
+    # Lock finger positions with reduced holding force
+    grasp_ctrl.hold_gripper()
     print(f"  Gripper fully closed: {gripper_closed}")
     print_rope_positions(model, data, "After gripper close")
 
