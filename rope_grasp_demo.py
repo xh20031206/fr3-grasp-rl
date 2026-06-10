@@ -99,7 +99,7 @@ def apply_trajectory(model, data, viewer, trajectory, ik_solver,
 
 
 def wait_for_gripper_close(model, data, viewer, joint_angles,
-                           target_pos=0.015, max_steps=1000, markers=None):
+                           target_pos=0.013, max_steps=1000, markers=None):
     """Wait until the gripper fingers reach *target_pos*, keeping arm joints fixed.
 
     Returns True if gripper closed within *max_steps*, False on timeout.
@@ -217,7 +217,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     # ================================================================
     print_status("STEP 3 / 6: Descend to rope")
     descend_pos = grasp_pos.copy()
-    descend_pos[2] -= 0.005  # 5mm below rope so fingers envelop it
+    descend_pos[2] -= 0.015  # 15mm below rope so fingers envelop it
     trajectory = ik_solver.solve_with_interpolation(descend_pos, n_steps=200)
     if trajectory:
         apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers)
@@ -240,7 +240,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     grasp_ctrl.close_gripper()
     gripper_closed = wait_for_gripper_close(
         model, data, viewer, current_joint_angles,
-        target_pos=0.015, max_steps=1000, markers=markers,
+        target_pos=0.013, max_steps=1000, markers=markers,
     )
     # Lock finger positions with reduced holding force
     grasp_ctrl.hold_gripper()
