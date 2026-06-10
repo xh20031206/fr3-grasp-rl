@@ -170,7 +170,7 @@
                             <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
                                   class="collision" condim="4"
                                   solref="0.02 1" solimp="0.9 0.95 0.001 0.5 2"
-                                  friction="2.0 0.005 0.0001"/>
+                                  friction="5.0 0.01 0.001"/>
                             <site name="finger_left_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
                           <body name="right_finger" pos="0 -0.005 0.0584" quat="0 0 0 1">
@@ -181,7 +181,7 @@
                             <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
                                   class="collision" condim="4"
                                   solref="0.02 1" solimp="0.9 0.95 0.001 0.5 2"
-                                  friction="2.0 0.005 0.0001"/>
+                                  friction="5.0 0.01 0.001"/>
                             <site name="finger_right_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
                         </body>
@@ -206,8 +206,8 @@
     <position class="fr3v2" name="fr3v2_joint6" joint="fr3v2_joint6" kp="2000" kv="200"/>
     <position class="fr3v2" name="fr3v2_joint7" joint="fr3v2_joint7" kp="2000" kv="200"/>
     <!-- Franka Hand gripper: position actuators with force limiting -->
-    <position name="finger_actuator1" joint="finger_joint1" kp="20" kv="5" forcerange="-5 5"/>
-    <position name="finger_actuator2" joint="finger_joint2" kp="20" kv="5" forcerange="-5 5"/>
+    <position name="finger_actuator1" joint="finger_joint1" kp="50" kv="8" forcerange="-10 10"/>
+    <position name="finger_actuator2" joint="finger_joint2" kp="50" kv="8" forcerange="-10 10"/>
   </actuator>
 
   <contact>
