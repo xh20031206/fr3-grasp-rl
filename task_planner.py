@@ -20,8 +20,6 @@ class TaskPlanner:
         MuJoCo model containing the FR3 arm, gripper, and rope.
     data : mujoco.MjData
         MuJoCo data instance (modified in-place during execution).
-    rope_segment_idx : int
-        Index of the rope segment to grasp (default 20, middle of chain).
     """
 
     # Key geometric parameters
@@ -33,11 +31,9 @@ class TaskPlanner:
         self,
         model: mujoco.MjModel,
         data: mujoco.MjData,
-        rope_segment_idx: int = 20,
     ):
         self.model = model
         self.data = data
-        self.rope_segment_idx = rope_segment_idx
 
         # Create sub-controllers
         self.ik_solver = IKSolver(model, data)
@@ -54,7 +50,7 @@ class TaskPlanner:
         -------
         np.ndarray, shape (3,)
         """
-        return self.grasp_controller.get_rope_grasp_point(self.rope_segment_idx)
+        return self.grasp_controller.get_rope_grasp_point()
 
     def compute_pre_grasp_pos(self, grasp_pos: np.ndarray) -> np.ndarray:
         """Return a position 10 cm above *grasp_pos*.
@@ -200,9 +196,9 @@ class TaskPlanner:
             mujoco.mj_step(self.model, self.data)
 
         # Check if grasp is successful
-        grasp_ok = self.grasp_controller.check_grasp_success(self.rope_segment_idx)
+        grasp_ok = self.grasp_controller.check_grasp_success()
         if grasp_ok:
-            print(f"  Grasp successful! Rope segment {self.rope_segment_idx} is near gripper.")
+            print(f"  Grasp successful! Rope is near gripper.")
         else:
             print(f"  Grasp check: rope not detected near gripper.")
 

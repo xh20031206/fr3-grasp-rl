@@ -91,12 +91,11 @@ class GraspController:
         except Exception:
             return self._get_body_pos("fr3_hand")
 
-    def get_rope_grasp_point(self, segment_idx: int = 20) -> np.ndarray:
-        """Get the world position of a rope segment."""
-        body_name = f"seg{segment_idx}"
-        return self._get_body_pos(body_name)
+    def get_rope_grasp_point(self, segment_idx: int = 0) -> np.ndarray:
+        """Get the world position of the rope body."""
+        return self._get_body_pos("rope_base")
 
-    def check_grasp_success(self, segment_idx: int = 20) -> bool:
+    def check_grasp_success(self) -> bool:
         """Check if the rope is currently grasped by the gripper.
 
         Checks whether the rope segment is physically between the two
@@ -114,7 +113,7 @@ class GraspController:
         except Exception:
             return False
 
-        rope_pos = self.get_rope_grasp_point(segment_idx)
+        rope_pos = self.get_rope_grasp_point()
 
         # Check if rope segment is roughly between the two fingers
         gripper_center = (left_pos + right_pos) / 2.0

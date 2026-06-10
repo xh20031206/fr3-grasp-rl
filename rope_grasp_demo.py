@@ -36,22 +36,22 @@ def print_status(msg):
 def print_rope_positions(model, data, stage_name):
     """Print key rope and gripper positions for debugging."""
     rope_base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'rope_base')
-    seg20_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'seg20')
+    rope_base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'rope_base')
     ee_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_left_site')
 
     print(f"\n--- {stage_name} ---")
     print(f"  rope_base z: {data.xpos[rope_base_id][2]:.6f}")
-    print(f"  seg20 z:     {data.xpos[seg20_id][2]:.6f}")
+    print(f"  rope_base z:     {data.xpos[rope_base_id][2]:.6f}")
     print(f"  EE z:        {data.site_xpos[ee_site_id][2]:.6f}")
 
 
-def update_markers(viewer, data, left_site_id, right_site_id, seg20_id):
+def update_markers(viewer, data, left_site_id, right_site_id, rope_base_id):
     """Update debug marker positions (green spheres) before viewer.sync()."""
     left_pos = data.site_xpos[left_site_id]
     right_pos = data.site_xpos[right_site_id]
     gripper_center = (left_pos + right_pos) / 2.0
     viewer.user_scn.geoms[0].pos[:] = gripper_center
-    viewer.user_scn.geoms[1].pos[:] = data.xpos[seg20_id]
+    viewer.user_scn.geoms[1].pos[:] = data.xpos[rope_base_id]
 
 
 def apply_trajectory(model, data, viewer, trajectory, ik_solver,
@@ -70,7 +70,7 @@ def apply_trajectory(model, data, viewer, trajectory, ik_solver,
     delay : float
         Seconds to wait between steps (default 0.02 = 20 ms).
     markers : dict or None
-        If provided, must have keys 'left_site_id', 'right_site_id', 'seg20_id'.
+        If provided, must have keys 'left_site_id', 'right_site_id', 'rope_base_id'.
     """
     for step_i, q in enumerate(trajectory):
         for j, jnt_name in enumerate(ik_solver.JOINT_NAMES):
@@ -81,13 +81,13 @@ def apply_trajectory(model, data, viewer, trajectory, ik_solver,
         if markers:
             update_markers(viewer, data,
                            markers['left_site_id'], markers['right_site_id'],
-                           markers['seg20_id'])
+                           markers['rope_base_id'])
             # Print position every 50 steps
             if step_i % 50 == 0:
                 left = data.site_xpos[markers['left_site_id']]
                 right = data.site_xpos[markers['right_site_id']]
                 center = (left + right) / 2.0
-                rope = data.xpos[markers['seg20_id']]
+                rope = data.xpos[markers['rope_base_id']]
                 dist = np.linalg.norm(center - rope)
                 f1 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')]]
                 f2 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint2')]]
@@ -125,7 +125,7 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
             if markers:
                 update_markers(viewer, data,
                                markers['left_site_id'], markers['right_site_id'],
-                               markers['seg20_id'])
+                               markers['rope_base_id'])
             viewer.sync()
 
         pos1 = data.qpos[qpos1_addr]
@@ -138,7 +138,7 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
                 left = data.site_xpos[markers['left_site_id']]
                 right = data.site_xpos[markers['right_site_id']]
                 center = (left + right) / 2.0
-                rope = data.xpos[markers['seg20_id']]
+                rope = data.xpos[markers['rope_base_id']]
                 ee_rope_dist = np.linalg.norm(center - rope)
                 print(f"    [step {step:3d}] fingers=[{pos1:.5f},{pos2:.5f}] gap={finger_dist:.5f} "
                       f"EE=[{center[0]:.4f},{center[1]:.4f},{center[2]:.4f}] "
@@ -165,7 +165,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     # --- Initialise modules ---
     ik_solver = IKSolver(model, data)
     grasp_ctrl = GraspController(model, data)
-    planner = TaskPlanner(model, data, rope_segment_idx=20)
+    planner = TaskPlanner(model, data)
 
     # --- Set rope position manually ---
     rope_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free')
@@ -181,7 +181,7 @@ def run_grasp_task(model, data, viewer, markers=None):
     pre_grasp_pos = grasp_pos.copy()
     pre_grasp_pos[2] += 0.10
 
-    print(f"\n  Grasp target (seg20): {grasp_pos}")
+    print(f"\n  Grasp target (rope_base): {grasp_pos}")
     print(f"  Pre-grasp position:   {pre_grasp_pos}")
     print_rope_positions(model, data, "Initial state")
 
@@ -195,7 +195,7 @@ def run_grasp_task(model, data, viewer, markers=None):
         if markers:
             update_markers(viewer, data,
                            markers['left_site_id'], markers['right_site_id'],
-                           markers['seg20_id'])
+                           markers['rope_base_id'])
         viewer.sync()
     print("  Gripper opened.")
     print_rope_positions(model, data, "After gripper open")
@@ -247,7 +247,7 @@ def run_grasp_task(model, data, viewer, markers=None):
         if markers:
             update_markers(viewer, data,
                            markers['left_site_id'], markers['right_site_id'],
-                           markers['seg20_id'])
+                           markers['rope_base_id'])
         viewer.sync()
         if step_i % 50 == 0:
             f1 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')]]
@@ -297,7 +297,7 @@ def run_grasp_task(model, data, viewer, markers=None):
             if markers:
                 update_markers(viewer, data,
                                markers['left_site_id'], markers['right_site_id'],
-                               markers['seg20_id'])
+                               markers['rope_base_id'])
             viewer.sync()
         print("  Released rope.")
         print_rope_positions(model, data, "After release")
@@ -407,7 +407,7 @@ def main():
         ee_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_left_site')
         left_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_left_site')
         right_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_right_site')
-        seg20_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'seg20')
+        rope_base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'rope_base')
 
         viewer.user_scn.ngeom = 2
         green = np.array([0.0, 1.0, 0.0, 1.0], dtype=np.float64)
@@ -421,7 +421,7 @@ def main():
             mat=np.eye(3).flatten(),
             rgba=green,
         )
-        # Marker 1: target rope segment (seg20)
+        # Marker 1: target rope segment (rope_base)
         mujoco.mjv_initGeom(
             viewer.user_scn.geoms[1],
             type=mujoco.mjtGeom.mjGEOM_SPHERE,
@@ -447,7 +447,7 @@ def main():
                 markers = {
                     'left_site_id': left_site_id,
                     'right_site_id': right_site_id,
-                    'seg20_id': seg20_id,
+                    'rope_base_id': rope_base_id,
                 }
                 run_grasp_task(model, data, viewer, markers=markers)
 
@@ -462,7 +462,7 @@ def main():
             left_pos = data.site_xpos[left_site_id]
             right_pos = data.site_xpos[right_site_id]
             gripper_center = (left_pos + right_pos) / 2.0
-            rope_pos = data.xpos[seg20_id].copy()
+            rope_pos = data.xpos[rope_base_id].copy()
             viewer.user_scn.geoms[0].pos[:] = gripper_center
             viewer.user_scn.geoms[1].pos[:] = rope_pos
 

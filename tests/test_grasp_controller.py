@@ -71,41 +71,25 @@ def test_gripper_hold_same_as_close(grasp_controller):
 
 def test_get_rope_grasp_point(grasp_controller):
     """Verify can get rope grasp point position."""
-    pos = grasp_controller.get_rope_grasp_point(segment_idx=20)
+    pos = grasp_controller.get_rope_grasp_point()
     assert isinstance(pos, np.ndarray)
     assert pos.shape == (3,)
     assert np.isfinite(pos).all()
-    assert pos[0] > 0.0
-
-
-def test_get_rope_grasp_point_different_segments(grasp_controller):
-    """Verify grasp point works for different segments."""
-    pos_0 = grasp_controller.get_rope_grasp_point(segment_idx=0)
-    pos_20 = grasp_controller.get_rope_grasp_point(segment_idx=20)
-    pos_39 = grasp_controller.get_rope_grasp_point(segment_idx=39)
-
-    for pos in [pos_0, pos_20, pos_39]:
-        assert isinstance(pos, np.ndarray)
-        assert pos.shape == (3,)
-        assert np.isfinite(pos).all()
-
-    assert not np.allclose(pos_0, pos_20)
-    assert not np.allclose(pos_20, pos_39)
+    assert np.isfinite(pos).all()
 
 
 def test_check_grasp_success_returns_bool(grasp_controller):
     """Verify check_grasp_success returns a boolean."""
-    result = grasp_controller.check_grasp_success(segment_idx=20)
+    result = grasp_controller.check_grasp_success()
     assert isinstance(result, (bool, np.bool_))
 
 
 def test_check_grasp_success_false_when_not_grasping(grasp_controller):
     """Verify check_grasp_success returns False when gripper is open."""
     grasp_controller.open_gripper()
-    # Run some physics steps
     for _ in range(10):
         mujoco.mj_step(grasp_controller.model, grasp_controller.data)
-    result = grasp_controller.check_grasp_success(segment_idx=20)
+    result = grasp_controller.check_grasp_success()
     assert not result
 
 

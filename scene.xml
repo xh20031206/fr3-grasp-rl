@@ -18,18 +18,6 @@
     <material name="rope_mat" rgba="0.9 0.15 0.1 1" specular="0.3" shininess="0.3"/>
   </asset>
 
-  <!-- ============================================================
-       绳索参数集中定义 — 修改这里即可改变所有绳段
-       ============================================================ -->
-  <default>
-    <default class="rope">
-      <joint type="ball" damping="0.05" armature="0.001" frictionloss="0.002" stiffness="0.0"/>
-      <geom type="capsule" fromto="0 0 0 0.0050 0 0" size="0.006"
-             mass="0.005" material="rope_mat" condim="4"
-             friction="5.0 0.01 0.001" solref="0.02 1" solimp="0.9 0.95 0.001 0.5 2"/>
-    </default>
-  </default>
-
   <worldbody>
     <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
     <light pos="1 -1 2" dir="-1 1 -1" diffuse="0.4 0.4 0.4"/>
@@ -40,171 +28,13 @@
       <geom name="cube_geom" type="box" size="0.05 0.05 0.05" material="cube_mat"/>
     </body>
 
-    <!-- 绳索: 放在正方体顶部 (正方体顶部 z=0.1, 绳索半径 0.008) -->
-    <body name="rope_base" pos="0.6 0 0.108">
+    <!-- 长方体绳索: 放在正方体顶部 -->
+    <body name="rope_base" pos="0.6 0 0.11">
       <freejoint name="rope_free"/>
-      <inertial mass="0.01" pos="0 0 0" diaginertia="0.001 0.001 0.001"/>
-
-      <body name="seg0" pos="0.0050 0 0">
-        <joint class="rope" name="j0"/>
-        <geom class="rope"/>
-        <body name="seg1" pos="0.0050 0 0">
-          <joint class="rope" name="j1"/>
-          <geom class="rope"/>
-          <body name="seg2" pos="0.0050 0 0">
-            <joint class="rope" name="j2"/>
-            <geom class="rope"/>
-            <body name="seg3" pos="0.0050 0 0">
-              <joint class="rope" name="j3"/>
-              <geom class="rope"/>
-              <body name="seg4" pos="0.0050 0 0">
-                <joint class="rope" name="j4"/>
-                <geom class="rope"/>
-                <body name="seg5" pos="0.0050 0 0">
-                  <joint class="rope" name="j5"/>
-                  <geom class="rope"/>
-                  <body name="seg6" pos="0.0050 0 0">
-                    <joint class="rope" name="j6"/>
-                    <geom class="rope"/>
-                    <body name="seg7" pos="0.0050 0 0">
-                      <joint class="rope" name="j7"/>
-                      <geom class="rope"/>
-                      <body name="seg8" pos="0.0050 0 0">
-                        <joint class="rope" name="j8"/>
-                        <geom class="rope"/>
-                        <body name="seg9" pos="0.0050 0 0">
-                          <joint class="rope" name="j9"/>
-                          <geom class="rope"/>
-                          <body name="seg10" pos="0.0050 0 0">
-                            <joint class="rope" name="j10"/>
-                            <geom class="rope"/>
-                            <body name="seg11" pos="0.0050 0 0">
-                              <joint class="rope" name="j11"/>
-                              <geom class="rope"/>
-                              <body name="seg12" pos="0.0050 0 0">
-                                <joint class="rope" name="j12"/>
-                                <geom class="rope"/>
-                                <body name="seg13" pos="0.0050 0 0">
-                                  <joint class="rope" name="j13"/>
-                                  <geom class="rope"/>
-                                  <body name="seg14" pos="0.0050 0 0">
-                                    <joint class="rope" name="j14"/>
-                                    <geom class="rope"/>
-                                    <body name="seg15" pos="0.0050 0 0">
-                                      <joint class="rope" name="j15"/>
-                                      <geom class="rope"/>
-                                      <body name="seg16" pos="0.0050 0 0">
-                                        <joint class="rope" name="j16"/>
-                                        <geom class="rope"/>
-                                        <body name="seg17" pos="0.0050 0 0">
-                                          <joint class="rope" name="j17"/>
-                                          <geom class="rope"/>
-                                          <body name="seg18" pos="0.0050 0 0">
-                                            <joint class="rope" name="j18"/>
-                                            <geom class="rope"/>
-                                            <body name="seg19" pos="0.0050 0 0">
-                                              <joint class="rope" name="j19"/>
-                                              <geom class="rope"/>
-                                              <body name="seg20" pos="0.0050 0 0">
-                                                <joint class="rope" name="j20"/>
-                                                <geom class="rope"/>
-                                                <body name="seg21" pos="0.0050 0 0">
-                                                  <joint class="rope" name="j21"/>
-                                                  <geom class="rope"/>
-                                                  <body name="seg22" pos="0.0050 0 0">
-                                                    <joint class="rope" name="j22"/>
-                                                    <geom class="rope"/>
-                                                    <body name="seg23" pos="0.0050 0 0">
-                                                      <joint class="rope" name="j23"/>
-                                                      <geom class="rope"/>
-                                                      <body name="seg24" pos="0.0050 0 0">
-                                                        <joint class="rope" name="j24"/>
-                                                        <geom class="rope"/>
-                                                        <body name="seg25" pos="0.0050 0 0">
-                                                          <joint class="rope" name="j25"/>
-                                                          <geom class="rope"/>
-                                                          <body name="seg26" pos="0.0050 0 0">
-                                                            <joint class="rope" name="j26"/>
-                                                            <geom class="rope"/>
-                                                            <body name="seg27" pos="0.0050 0 0">
-                                                              <joint class="rope" name="j27"/>
-                                                              <geom class="rope"/>
-                                                              <body name="seg28" pos="0.0050 0 0">
-                                                                <joint class="rope" name="j28"/>
-                                                                <geom class="rope"/>
-                                                                <body name="seg29" pos="0.0050 0 0">
-                                                                  <joint class="rope" name="j29"/>
-                                                                  <geom class="rope"/>
-                                                                  <body name="seg30" pos="0.0050 0 0">
-                                                                    <joint class="rope" name="j30"/>
-                                                                    <geom class="rope"/>
-                                                                    <body name="seg31" pos="0.0050 0 0">
-                                                                      <joint class="rope" name="j31"/>
-                                                                      <geom class="rope"/>
-                                                                      <body name="seg32" pos="0.0050 0 0">
-                                                                        <joint class="rope" name="j32"/>
-                                                                        <geom class="rope"/>
-                                                                        <body name="seg33" pos="0.0050 0 0">
-                                                                          <joint class="rope" name="j33"/>
-                                                                          <geom class="rope"/>
-                                                                          <body name="seg34" pos="0.0050 0 0">
-                                                                            <joint class="rope" name="j34"/>
-                                                                            <geom class="rope"/>
-                                                                            <body name="seg35" pos="0.0050 0 0">
-                                                                              <joint class="rope" name="j35"/>
-                                                                              <geom class="rope"/>
-                                                                              <body name="seg36" pos="0.0050 0 0">
-                                                                                <joint class="rope" name="j36"/>
-                                                                                <geom class="rope"/>
-                                                                                <body name="seg37" pos="0.0050 0 0">
-                                                                                  <joint class="rope" name="j37"/>
-                                                                                  <geom class="rope"/>
-                                                                                  <body name="seg38" pos="0.0050 0 0">
-                                                                                    <joint class="rope" name="j38"/>
-                                                                                    <geom class="rope"/>
-                                                                                    <body name="seg39" pos="0.0050 0 0">
-                                                                                      <joint class="rope" name="j39"/>
-                                                                                      <geom class="rope"/>
-                                                                                    </body>
-                                                                                  </body>
-                                                                                </body>
-                                                                              </body>
-                                                                            </body>
-                                                                          </body>
-                                                                        </body>
-                                                                      </body>
-                                                                    </body>
-                                                                  </body>
-                                                                </body>
-                                                              </body>
-                                                            </body>
-                                                          </body>
-                                                        </body>
-                                                      </body>
-                                                    </body>
-                                                  </body>
-                                                </body>
-                                              </body>
-                                            </body>
-                                          </body>
-                                        </body>
-                                      </body>
-                                    </body>
-                                  </body>
-                                </body>
-                              </body>
-                            </body>
-                          </body>
-                        </body>
-                      </body>
-                    </body>
-                  </body>
-                </body>
-              </body>
-            </body>
-          </body>
-        </body>
-      </body>
+      <inertial mass="0.2" pos="0 0 0" diaginertia="0.001 0.001 0.001"/>
+      <geom name="rope_geom" type="box" size="0.1 0.008 0.008"
+            material="rope_mat" condim="4"
+            friction="5.0 0.01 0.001" solref="0.02 1" solimp="0.9 0.95 0.001 0.5 2"/>
     </body>
   </worldbody>
 </mujoco>
