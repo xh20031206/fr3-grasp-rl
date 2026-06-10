@@ -164,7 +164,7 @@
                           <geom mesh="hand_coll" class="collision"/>
                           <body name="left_finger" pos="0 0.005 0.0584">
                             <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7"/>
-                            <joint name="finger_joint1" type="slide" axis="0 1 0" range="0 0.04" damping="0.5" armature="0.001" frictionloss="0.1"/>
+                            <joint name="finger_joint1" type="slide" axis="0 1 0" range="0 0.04" damping="2.0" armature="0.001" frictionloss="0.1"/>
                             <geom mesh="finger_0" material="off_white" class="visual"/>
                             <geom mesh="finger_1" material="black" class="visual"/>
                             <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
@@ -175,7 +175,7 @@
                           </body>
                           <body name="right_finger" pos="0 -0.005 0.0584" quat="0 0 0 1">
                             <inertial mass="0.015" pos="0 0 0" diaginertia="2.375e-6 2.375e-6 7.5e-7"/>
-                            <joint name="finger_joint2" type="slide" axis="0 -1 0" range="-0.04 0" damping="0.5" armature="0.001" frictionloss="0.1"/>
+                            <joint name="finger_joint2" type="slide" axis="0 -1 0" range="-0.04 0" damping="2.0" armature="0.001" frictionloss="0.1"/>
                             <geom mesh="finger_0" material="off_white" class="visual"/>
                             <geom mesh="finger_1" material="black" class="visual"/>
                             <geom type="box" size="0.015 0.005 0.025" pos="0 0 0.025"
@@ -206,8 +206,8 @@
     <position class="fr3v2" name="fr3v2_joint6" joint="fr3v2_joint6" kp="2000" kv="200"/>
     <position class="fr3v2" name="fr3v2_joint7" joint="fr3v2_joint7" kp="2000" kv="200"/>
     <!-- Franka Hand gripper: position actuators with force limiting -->
-    <position name="finger_actuator1" joint="finger_joint1" kp="50" kv="8" forcerange="-10 10"/>
-    <position name="finger_actuator2" joint="finger_joint2" kp="50" kv="8" forcerange="-10 10"/>
+    <position name="finger_actuator1" joint="finger_joint1" kp="5" kv="2" forcerange="-2 2"/>
+    <position name="finger_actuator2" joint="finger_joint2" kp="5" kv="2" forcerange="-2 2"/>
   </actuator>
 
   <contact>
