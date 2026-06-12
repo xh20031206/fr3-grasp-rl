@@ -15,26 +15,22 @@
       markrgb="0.8 0.8 0.8" width="300" height="300"/>
     <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
     <material name="cube_mat" rgba="0.25 0.55 0.85 0.95" specular="0.5" shininess="0.5"/>
-    <material name="rope_mat" rgba="0.9 0.15 0.1 1" specular="0.3" shininess="0.3"/>
   </asset>
+
 
   <worldbody>
     <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
     <light pos="1 -1 2" dir="-1 1 -1" diffuse="0.4 0.4 0.4"/>
     <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
 
-    <!-- 正方体: 边长 0.1m, 放在机械臂右侧 (静态物体) -->
-    <body name="cube" pos="0.6 0 0.05">
-      <geom name="cube_geom" type="box" size="0.05 0.05 0.05" material="cube_mat"/>
+    <!-- 正方体: 边长 0.04m (4cm), 放在机械臂右侧 (动态物体, 有质量以便夹爪抓取) -->
+    <body name="cube" pos="0.6 0 0.02">
+      <freejoint name="cube_free"/>
+      <inertial mass="0.1" pos="0 0 0" diaginertia="2.67e-5 2.67e-5 2.67e-5"/>
+      <geom name="cube_geom" type="box" size="0.02 0.02 0.02" material="cube_mat"
+            condim="6" solref="0.002 1" solimp="0.95 0.99 0.002 0.5 2"
+            friction="2.0 0.005 0.0001"/>
     </body>
 
-    <!-- 长方体绳索: 放在正方体顶部 (方块顶部 z=0.1, 绳索半高 0.008) -->
-    <body name="rope_base" pos="0.6 0 0.108">
-      <freejoint name="rope_free"/>
-      <inertial mass="0.05" pos="0 0 0" diaginertia="0.0001 0.0001 0.0001"/>
-      <geom name="rope_geom" type="box" size="0.04 0.008 0.008"
-            material="rope_mat" condim="4"
-            friction="5.0 0.01 0.001" solref="0.02 1" solimp="0.9 0.95 0.001 0.5 2"/>
-    </body>
   </worldbody>
 </mujoco>

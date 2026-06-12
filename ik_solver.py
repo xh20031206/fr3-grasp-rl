@@ -194,9 +194,14 @@ class IKSolver:
         """
         target_pos = np.asarray(target_pos, dtype=np.float64)
 
-        # Record starting joint configuration
+        # Record the full dynamic state.  IK itself is a kinematic solve and
+        # temporarily writes qpos, but trajectory execution should be left to
+        # the physics/controller layer.
+        start_qpos = self.data.qpos.copy()
+        start_qvel = self.data.qvel.copy()
+        start_ctrl = self.data.ctrl.copy()
         start_q = np.array(
-            [self.data.qpos[a] for a in self._qpos_addrs], dtype=np.float64
+            [start_qpos[a] for a in self._qpos_addrs], dtype=np.float64
         )
 
         # Solve IK (modifies self.data.qpos in-place)
@@ -212,6 +217,13 @@ class IKSolver:
         end_q = np.array(
             [self.data.qpos[a] for a in self._qpos_addrs], dtype=np.float64
         )
+
+        # Restore the simulation state so callers can execute the returned
+        # trajectory through actuators and contacts instead of teleporting.
+        self.data.qpos[:] = start_qpos
+        self.data.qvel[:] = start_qvel
+        self.data.ctrl[:] = start_ctrl
+        mujoco.mj_forward(self.model, self.data)
 
         # Linear interpolation in joint space
         trajectory = []

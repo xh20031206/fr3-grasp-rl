@@ -1,6 +1,6 @@
 """Task planner that coordinates IK solver and grasp controller.
 
-Orchestrates the full rope-grasp workflow: approach, descend, grasp,
+Orchestrates the full cube-grasp workflow: approach, descend, grasp,
 lift, move, and release.
 """
 
@@ -12,12 +12,12 @@ from grasp_controller import GraspController
 
 
 class TaskPlanner:
-    """High-level task planner for the FR3 rope-grasp demo.
+    """High-level task planner for the FR3 cube-grasp demo.
 
     Parameters
     ----------
     model : mujoco.MjModel
-        MuJoCo model containing the FR3 arm, gripper, and rope.
+        MuJoCo model containing the FR3 arm, gripper, and cube.
     data : mujoco.MjData
         MuJoCo data instance (modified in-place during execution).
     """
@@ -39,18 +39,27 @@ class TaskPlanner:
         self.ik_solver = IKSolver(model, data)
         self.grasp_controller = GraspController(model, data)
 
+        self._arm_actuator_ids = []
+        for joint_name in IKSolver.JOINT_NAMES:
+            act_id = mujoco.mj_name2id(
+                self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, joint_name
+            )
+            if act_id < 0:
+                raise ValueError(f"Actuator '{joint_name}' not found")
+            self._arm_actuator_ids.append(act_id)
+
     # ------------------------------------------------------------------
     # Position helpers
     # ------------------------------------------------------------------
 
-    def get_rope_grasp_pos(self) -> np.ndarray:
-        """Get the current world position of the target rope segment.
+    def get_cube_grasp_pos(self) -> np.ndarray:
+        """Get the current world position of the cube center.
 
         Returns
         -------
         np.ndarray, shape (3,)
         """
-        return self.grasp_controller.get_rope_grasp_point()
+        return self.grasp_controller.get_cube_grasp_point()
 
     def compute_pre_grasp_pos(self, grasp_pos: np.ndarray) -> np.ndarray:
         """Return a position 10 cm above *grasp_pos*.
@@ -104,8 +113,8 @@ class TaskPlanner:
     def move_to_position(self, target_pos: np.ndarray, n_steps: int = 100) -> bool:
         """Use the IK solver to move the end-effector to *target_pos*.
 
-        Generates an interpolated trajectory and applies the final
-        joint configuration so the end-effector reaches the target.
+        Generates an interpolated trajectory and tracks it with the arm
+        position actuators so contacts remain active during motion.
 
         Parameters
         ----------
@@ -122,18 +131,11 @@ class TaskPlanner:
         target_pos = np.asarray(target_pos, dtype=np.float64)
         trajectory = self.ik_solver.solve_with_interpolation(target_pos, n_steps=n_steps)
 
-        # Apply the final waypoint to the simulation
-        if trajectory:
-            final_q = trajectory[-1]
-            for i in range(7):
-                joint_name = f"fr3v2_joint{i + 1}"
-                jnt_id = mujoco.mj_name2id(
-                    self.model, mujoco.mjtObj.mjOBJ_JOINT, joint_name
-                )
-                qpos_addr = self.model.jnt_qposadr[jnt_id]
-                self.data.qpos[qpos_addr] = final_q[i]
-
-            mujoco.mj_forward(self.model, self.data)
+        for q in trajectory:
+            for i, act_id in enumerate(self._arm_actuator_ids):
+                self.data.ctrl[act_id] = q[i]
+            for _ in range(6):
+                mujoco.mj_step(self.model, self.data)
 
         # Check convergence
         ee_pos = self.ik_solver.get_current_ee_pos()
@@ -145,12 +147,12 @@ class TaskPlanner:
     # ------------------------------------------------------------------
 
     def execute_grasp_task(self, reset: bool = True) -> bool:
-        """Execute the full rope-grasp workflow.
+        """Execute the full cube-grasp workflow.
 
         Steps:
             1. Reset to home position (optional).
-            2. Get rope position and compute targets.
-            3. Move to pre-grasp (10 cm above rope).
+            2. Get cube position and compute targets.
+            3. Move to pre-grasp (10 cm above cube).
             4. Move to grasp position.
             5. Close gripper and check grasp success.
             6. Move to lift position (15 cm above).
@@ -175,8 +177,8 @@ class TaskPlanner:
             mujoco.mj_forward(self.model, self.data)
         self.grasp_controller.open_gripper()
 
-        # Step 2: Get rope position and compute targets
-        grasp_pos = self.get_rope_grasp_pos()
+        # Step 2: Get cube position and compute targets
+        grasp_pos = self.get_cube_grasp_pos()
         pre_grasp_pos = self.compute_pre_grasp_pos(grasp_pos)
         lift_pos = self.compute_lift_pos(grasp_pos)
         move_target = self.compute_move_target(lift_pos)
@@ -196,11 +198,11 @@ class TaskPlanner:
             mujoco.mj_step(self.model, self.data)
 
         # Check if grasp is successful
-        grasp_ok = self.grasp_controller.check_grasp_success()
+        grasp_ok = self.grasp_controller.check_physical_cube_grasp()
         if grasp_ok:
-            print(f"  Grasp successful! Rope is near gripper.")
+            print(f"  Grasp successful! Cube is near gripper.")
         else:
-            print(f"  Grasp check: rope not detected near gripper.")
+            print(f"  Grasp check: cube not detected near gripper.")
 
         # Step 6: Lift - move upward
         self.move_to_position(lift_pos)

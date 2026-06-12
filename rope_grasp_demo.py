@@ -1,6 +1,6 @@
-"""Main demo program for FR3 rope-grasp simulation.
+"""Main demo program for FR3 cube-grasp simulation.
 
-Integrates IKSolver, GraspController, and TaskPlanner into an interactive
+Integrates IKSolver and GraspController into an interactive
 MuJoCo viewer application.
 
 Controls:
@@ -19,7 +19,9 @@ import threading
 sys.path.insert(0, os.path.dirname(__file__))
 from ik_solver import IKSolver
 from grasp_controller import GraspController
-from task_planner import TaskPlanner
+
+
+CENTER_ALIGNMENT_TOLERANCE = 0.01
 
 
 # ---------------------------------------------------------------------------
@@ -33,30 +35,52 @@ def print_status(msg):
     print(f"{'=' * 60}")
 
 
-def print_rope_positions(model, data, stage_name):
-    """Print key rope and gripper positions for debugging."""
-    rope_base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'rope_base')
-    rope_base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'rope_base')
+def get_cube_center(model, data):
+    """Return the world position of the cube body center."""
+    body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "cube")
+    if body_id < 0:
+        raise ValueError("Cube body not found in model")
+    return data.xpos[body_id].copy()
+
+
+def get_gripper_center(data, left_site_id, right_site_id):
+    """Return the midpoint of the two gripper fingertip sites."""
+    return (data.site_xpos[left_site_id] + data.site_xpos[right_site_id]) / 2.0
+
+
+def print_cube_positions(model, data, stage_name):
+    """Print key cube and gripper positions for debugging."""
+    cube_pos = get_cube_center(model, data)
     ee_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_left_site')
 
     print(f"\n--- {stage_name} ---")
-    print(f"  rope_base z: {data.xpos[rope_base_id][2]:.6f}")
-    print(f"  rope_base z:     {data.xpos[rope_base_id][2]:.6f}")
+    print(f"  cube_center: [{cube_pos[0]:.6f}, {cube_pos[1]:.6f}, {cube_pos[2]:.6f}]")
     print(f"  EE z:        {data.site_xpos[ee_site_id][2]:.6f}")
 
 
-def update_markers(viewer, data, left_site_id, right_site_id, rope_base_id):
+def update_markers(viewer, model, data, left_site_id, right_site_id):
     """Update debug marker positions (green spheres) before viewer.sync()."""
-    left_pos = data.site_xpos[left_site_id]
-    right_pos = data.site_xpos[right_site_id]
-    gripper_center = (left_pos + right_pos) / 2.0
+    gripper_center = get_gripper_center(data, left_site_id, right_site_id)
+    cube_center = get_cube_center(model, data)
     viewer.user_scn.geoms[0].pos[:] = gripper_center
-    viewer.user_scn.geoms[1].pos[:] = data.xpos[rope_base_id]
+    viewer.user_scn.geoms[1].pos[:] = cube_center
+
+
+def get_arm_actuator_ids(model, joint_names):
+    """Resolve arm actuator ids in the same order as joint_names."""
+    act_ids = []
+    for name in joint_names:
+        act_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, name)
+        if act_id < 0:
+            raise ValueError(f"Actuator '{name}' not found")
+        act_ids.append(act_id)
+    return act_ids
 
 
 def apply_trajectory(model, data, viewer, trajectory, ik_solver,
-                     delay=0.02, markers=None):
-    """Apply a joint trajectory step-by-step with viewer sync and delay.
+                     delay=0.02, markers=None, settle_steps=6,
+                     grasp_ctrl=None):
+    """Apply a joint trajectory through actuators, not qpos teleports.
 
     Parameters
     ----------
@@ -70,31 +94,44 @@ def apply_trajectory(model, data, viewer, trajectory, ik_solver,
     delay : float
         Seconds to wait between steps (default 0.02 = 20 ms).
     markers : dict or None
-        If provided, must have keys 'left_site_id', 'right_site_id', 'rope_base_id'.
+        If provided, must have keys 'left_site_id' and 'right_site_id'.
     """
+    arm_act_ids = get_arm_actuator_ids(model, ik_solver.JOINT_NAMES)
+
     for step_i, q in enumerate(trajectory):
-        for j, jnt_name in enumerate(ik_solver.JOINT_NAMES):
-            jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jnt_name)
-            qpos_addr = model.jnt_qposadr[jnt_id]
-            data.qpos[qpos_addr] = q[j]
-        mujoco.mj_forward(model, data)
+        for j, act_id in enumerate(arm_act_ids):
+            data.ctrl[act_id] = q[j]
+
+        for _ in range(settle_steps):
+            mujoco.mj_step(model, data)
+
         if markers:
-            update_markers(viewer, data,
+            update_markers(viewer, model, data,
                            markers['left_site_id'], markers['right_site_id'],
-                           markers['rope_base_id'])
-            # Print position every 50 steps
+                           )
+            # Print position every 50 waypoints.
             if step_i % 50 == 0:
-                left = data.site_xpos[markers['left_site_id']]
-                right = data.site_xpos[markers['right_site_id']]
-                center = (left + right) / 2.0
-                rope = data.xpos[markers['rope_base_id']]
-                dist = np.linalg.norm(center - rope)
-                f1 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')]]
-                f2 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint2')]]
+                center = get_gripper_center(
+                    data, markers['left_site_id'], markers['right_site_id']
+                )
+                cube = get_cube_center(model, data)
+                dist = np.linalg.norm(center - cube)
+                f1_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')
+                f2_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint2')
+                f1_qpos = data.qpos[model.jnt_qposadr[f1_id]]
+                f2_qpos = data.qpos[model.jnt_qposadr[f2_id]]
+                f1_qvel = data.qvel[model.jnt_dofadr[f1_id]]
+                f2_qvel = data.qvel[model.jnt_dofadr[f2_id]]
+                extra = ""
+                if grasp_ctrl is not None:
+                    lc, rc = grasp_ctrl.get_finger_cube_contact_counts()
+                    af1, af2 = grasp_ctrl.get_actuator_force()
+                    extra = f" contacts=[L:{lc},R:{rc}] aforce=[{af1:+.2f},{af2:+.2f}]"
                 print(f"    [step {step_i:3d}] EE=[{center[0]:.4f},{center[1]:.4f},{center[2]:.4f}] "
-                      f"Rope=[{rope[0]:.4f},{rope[1]:.4f},{rope[2]:.4f}] dist={dist:.4f} "
-                      f"fingers=[{f1:.4f},{f2:.4f}]")
-        viewer.sync()
+                      f"Cube=[{cube[0]:.4f},{cube[1]:.4f},{cube[2]:.4f}] dist={dist:.4f} "
+                      f"qpos=[{f1_qpos:.5f},{f2_qpos:.5f}] qvel=[{f1_qvel:.4f},{f2_qvel:.4f}]{extra}")
+        if viewer:
+            viewer.sync()
         time.sleep(delay)
 
 
@@ -109,23 +146,25 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
     qpos1_addr = model.jnt_qposadr[finger1_id]
     qpos2_addr = model.jnt_qposadr[finger2_id]
 
-    # Resolve arm joint qpos addresses
-    joint_addrs = []
+    # Resolve arm actuator ids so the arm is held by motors, not qpos locks.
+    arm_act_ids = get_arm_actuator_ids(model, IKSolver.JOINT_NAMES)
     for name in IKSolver.JOINT_NAMES:
         jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
-        joint_addrs.append(model.jnt_qposadr[jnt_id])
+        qpos_addr = model.jnt_qposadr[jnt_id]
+        act_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, name)
+        data.ctrl[act_id] = data.qpos[qpos_addr]
 
     for step in range(max_steps):
-        # Hold arm joints steady
-        for i, addr in enumerate(joint_addrs):
-            data.qpos[addr] = joint_angles[i]
+        # Hold arm joints steady through position actuators.
+        for i, act_id in enumerate(arm_act_ids):
+            data.ctrl[act_id] = joint_angles[i]
 
         mujoco.mj_step(model, data)
         if viewer:
             if markers:
-                update_markers(viewer, data,
+                update_markers(viewer, model, data,
                                markers['left_site_id'], markers['right_site_id'],
-                               markers['rope_base_id'])
+                               )
             viewer.sync()
 
         pos1 = data.qpos[qpos1_addr]
@@ -135,14 +174,14 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
         # Print every 50 steps
         if step % 50 == 0:
             if markers:
-                left = data.site_xpos[markers['left_site_id']]
-                right = data.site_xpos[markers['right_site_id']]
-                center = (left + right) / 2.0
-                rope = data.xpos[markers['rope_base_id']]
-                ee_rope_dist = np.linalg.norm(center - rope)
+                center = get_gripper_center(
+                    data, markers['left_site_id'], markers['right_site_id']
+                )
+                cube = get_cube_center(model, data)
+                ee_cube_dist = np.linalg.norm(center - cube)
                 print(f"    [step {step:3d}] fingers=[{pos1:.5f},{pos2:.5f}] gap={finger_dist:.5f} "
                       f"EE=[{center[0]:.4f},{center[1]:.4f},{center[2]:.4f}] "
-                      f"Rope=[{rope[0]:.4f},{rope[1]:.4f},{rope[2]:.4f}] dist={ee_rope_dist:.4f}")
+                      f"Cube=[{cube[0]:.4f},{cube[1]:.4f},{cube[2]:.4f}] dist={ee_cube_dist:.4f}")
 
         if finger_dist < target_pos:
             print(f"  Gripper closed at step {step}: finger_gap = {finger_dist:.5f}")
@@ -158,50 +197,57 @@ def wait_for_gripper_close(model, data, viewer, joint_angles,
 # ---------------------------------------------------------------------------
 
 def run_grasp_task(model, data, viewer, markers=None):
-    """Execute the full rope-grasp demo with slow visual movement."""
+    """Execute the full cube-grasp demo with slow visual movement."""
 
-    print_status("Starting Rope Grasp Demo")
+    print_status("Starting Cube Grasp Demo")
 
     # --- Initialise modules ---
     ik_solver = IKSolver(model, data)
     grasp_ctrl = GraspController(model, data)
-    planner = TaskPlanner(model, data)
 
-    # --- Set rope position manually ---
-    rope_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free')
-    rope_qpos_addr = model.jnt_qposadr[rope_joint_id]
-    data.qpos[rope_qpos_addr] = 0.6
-    data.qpos[rope_qpos_addr + 1] = 0.0
-    data.qpos[rope_qpos_addr + 2] = 0.108
-    data.qpos[rope_qpos_addr + 3] = 1.0  # quaternion w=1
+    # --- Set cube position (dynamic body needs initial position) ---
+    cube_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'cube_free')
+    cube_qpos_addr = model.jnt_qposadr[cube_joint_id]
+    data.qpos[cube_qpos_addr] = 0.6      # x
+    data.qpos[cube_qpos_addr + 1] = 0.0  # y
+    data.qpos[cube_qpos_addr + 2] = 0.02 # z (bottom on ground)
+    data.qpos[cube_qpos_addr + 3] = 1.0  # quaternion w=1
     mujoco.mj_forward(model, data)
 
-    # --- Compute targets ---
-    grasp_pos = grasp_ctrl.get_rope_grasp_point(20)
+    # --- Compute targets from the current cube center ---
+    grasp_pos = get_cube_center(model, data)
     pre_grasp_pos = grasp_pos.copy()
     pre_grasp_pos[2] += 0.10
 
-    print(f"\n  Grasp target (rope_base): {grasp_pos}")
+    print(f"\n  Grasp target (cube center): {grasp_pos}")
     print(f"  Pre-grasp position:   {pre_grasp_pos}")
-    print_rope_positions(model, data, "Initial state")
+    print_cube_positions(model, data, "Initial state")
 
     # ================================================================
-    # STEP 1: Open gripper
+    # STEP 1: Open gripper (high kp for fast full-open)
     # ================================================================
-    print_status("STEP 1 / 6: Open gripper")
+    print_status("STEP 1 / 6: Open gripper (kp=30)")
     grasp_ctrl.open_gripper()
-    for _ in range(50):
+    for step_i in range(200):
         mujoco.mj_step(model, data)
         if markers:
-            update_markers(viewer, data,
+            update_markers(viewer, model, data,
                            markers['left_site_id'], markers['right_site_id'],
-                           markers['rope_base_id'])
+                           )
         viewer.sync()
-    print("  Gripper opened.")
-    print_rope_positions(model, data, "After gripper open")
+        if step_i % 50 == 0:
+            gap = grasp_ctrl.get_finger_gap()
+            f1, f2 = grasp_ctrl.get_actuator_force()
+            lc, rc = grasp_ctrl.get_finger_cube_contact_counts()
+            print(f"    [step {step_i:3d}] gap={gap:.5f}  force=[{f1:+.3f},{f2:+.3f}] "
+                  f"cube_contacts=[L:{lc},R:{rc}]")
+    # Verify fingers fully open
+    gap = grasp_ctrl.get_finger_gap()
+    print(f"  Gripper opened. gap={gap:.5f} (target >= 0.06)")
+    print_cube_positions(model, data, "After gripper open")
 
     # ================================================================
-    # STEP 2: Move to pre-grasp (10 cm above rope)
+    # STEP 2: Move to pre-grasp (10 cm above cube)
     # ================================================================
     print_status("STEP 2 / 6: Move to pre-grasp position")
     trajectory = ik_solver.solve_with_interpolation(pre_grasp_pos, n_steps=200)
@@ -210,123 +256,212 @@ def run_grasp_task(model, data, viewer, markers=None):
         print("  Reached pre-grasp position.")
     else:
         print("  WARNING: IK failed for pre-grasp position.")
-    print_rope_positions(model, data, "After move to pre-grasp")
+    print_cube_positions(model, data, "After move to pre-grasp")
 
     # ================================================================
-    # STEP 3: Descend to rope (2 cm above grasp point)
+    # STEP 3: Move gripper center onto cube center
     # ================================================================
-    print_status("STEP 3 / 6: Descend to rope")
-    descend_pos = grasp_pos.copy()
-    descend_pos[2] -= 0.015  # 15mm below rope so fingers envelop it
+    print_status("STEP 3 / 6: Align gripper center to cube center")
+    descend_pos = get_cube_center(model, data)
     trajectory = ik_solver.solve_with_interpolation(descend_pos, n_steps=200)
     if trajectory:
         apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers)
-        print("  Descended to rope.")
+        print("  Gripper center aligned to cube center.")
     else:
         print("  WARNING: IK failed for descent.")
-    print_rope_positions(model, data, "After descend")
+    print_cube_positions(model, data, "After descend")
+
+    left_site_for_alignment = markers['left_site_id'] if markers else mujoco.mj_name2id(
+        model, mujoco.mjtObj.mjOBJ_SITE, 'finger_left_site'
+    )
+    right_site_for_alignment = markers['right_site_id'] if markers else mujoco.mj_name2id(
+        model, mujoco.mjtObj.mjOBJ_SITE, 'finger_right_site'
+    )
+
+    current_cube_center = get_cube_center(model, data)
+    current_gripper_center = get_gripper_center(
+        data, left_site_for_alignment, right_site_for_alignment
+    )
+    center_error = np.linalg.norm(current_gripper_center - current_cube_center)
+    if center_error > CENTER_ALIGNMENT_TOLERANCE:
+        print(
+            f"  Center error {center_error:.5f}m > "
+            f"{CENTER_ALIGNMENT_TOLERANCE:.5f}m; realigning before close."
+        )
+        trajectory = ik_solver.solve_with_interpolation(
+            current_cube_center, n_steps=80
+        )
+        if trajectory:
+            apply_trajectory(
+                model, data, viewer, trajectory, ik_solver,
+                delay=0.02, markers=markers
+            )
+        current_cube_center = get_cube_center(model, data)
+        current_gripper_center = get_gripper_center(
+            data, left_site_for_alignment, right_site_for_alignment
+        )
+        center_error = np.linalg.norm(current_gripper_center - current_cube_center)
+
+    print(f"  Center alignment error before close: {center_error:.5f}m")
+    if center_error > CENTER_ALIGNMENT_TOLERANCE:
+        print_status("STEP 4 / 6: SKIPPED (centers are not aligned)")
+        print_status("STEP 5 / 6: SKIPPED")
+        print_status("STEP 6 / 6: SKIPPED")
+        return
 
     # ================================================================
-    # STEP 4: Close gripper and wait for full close
+    # STEP 4: Close gripper (position control + gap-based detection)
+    #
+    # Logic:
+    #   1. Command fingers to close (position target = 0)
+    #   2. If no object, fingers close fully and contact counts stay at 0
+    #   3. If cube is pinched, both finger collision boxes contact cube geom
+    #   4. Keep holding with position control (constant torque via forcerange)
     # ================================================================
-    print_status("STEP 4 / 6: Close gripper (waiting for full close)")
-    # Save current arm joint angles so we can hold them steady
-    current_joint_angles = []
-    joint_addrs = []
-    for jnt_name in ik_solver.JOINT_NAMES:
-        jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jnt_name)
-        qpos_addr = model.jnt_qposadr[jnt_id]
-        current_joint_angles.append(data.qpos[qpos_addr])
-        joint_addrs.append(qpos_addr)
+    print_status(
+        f"STEP 4 / 6: Close gripper (kp={grasp_ctrl.KP_CLOSE:g}, physical contacts)"
+    )
+    # Keep the last IK actuator targets active during closing.  Using the
+    # measured qpos here would freeze any small servo lag before the gripper
+    # has fully settled on the cube center.
+    current_arm_targets = []
+    arm_act_ids = get_arm_actuator_ids(model, ik_solver.JOINT_NAMES)
+    for act_id in arm_act_ids:
+        current_arm_targets.append(data.ctrl[act_id])
 
     grasp_ctrl.close_gripper()
-    for step_i in range(300):
-        for i, addr in enumerate(joint_addrs):
-            data.qpos[addr] = current_joint_angles[i]
+    # Debug: verify kp and forcerange
+    act1_id = grasp_ctrl._finger_act1_id
+    print(f"  [DEBUG] kp={model.actuator_gainprm[act1_id, 0]:.1f}, "
+          f"biasprm[1]={model.actuator_biasprm[act1_id, 1]:.1f}, "
+          f"forcerange=[{model.actuator_forcerange[act1_id, 0]:.1f}, {model.actuator_forcerange[act1_id, 1]:.1f}]")
+    for step_i in range(500):
+        for i, act_id in enumerate(arm_act_ids):
+            data.ctrl[act_id] = current_arm_targets[i]
         mujoco.mj_step(model, data)
         if markers:
-            update_markers(viewer, data,
+            update_markers(viewer, model, data,
                            markers['left_site_id'], markers['right_site_id'],
-                           markers['rope_base_id'])
+                           )
         viewer.sync()
-        if step_i % 50 == 0:
-            f1 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')]]
-            f2 = data.qpos[model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint2')]]
-            print(f"    [step {step_i:3d}] fingers=[{f1:.5f},{f2:.5f}] gap={abs(f1-f2):.5f}")
+        if step_i % 100 == 0:
+            gap = grasp_ctrl.get_finger_gap()
+            f1, f2 = grasp_ctrl.get_actuator_force()
+            lc, rc = grasp_ctrl.get_finger_cube_contact_counts()
+            f1_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint1')
+            f2_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'finger_joint2')
+            f1_qpos = data.qpos[model.jnt_qposadr[f1_id]]
+            f2_qpos = data.qpos[model.jnt_qposadr[f2_id]]
+            f1_qvel = data.qvel[model.jnt_dofadr[f1_id]]
+            f2_qvel = data.qvel[model.jnt_dofadr[f2_id]]
+            # Expected force: kp*ctrl - 2*kp*qpos - kv*qvel (with ctrl=0)
+            expected_f1 = -2 * grasp_ctrl.KP_CLOSE * f1_qpos - grasp_ctrl.KV_DEFAULT * f1_qvel
+            print(f"    [step {step_i:3d}] gap={gap:.5f}  aforce=[{f1:+.3f},{f2:+.3f}] "
+                  f"qpos=[{f1_qpos:+.5f},{f2_qpos:+.5f}] qvel=[{f1_qvel:+.4f},{f2_qvel:+.4f}] "
+                  f"exp_f={expected_f1:+.3f} cube_contacts=[L:{lc},R:{rc}]")
+
+    # Check grasp: if fingers didn't close fully, object is between them
+    grasp_detected = grasp_ctrl.check_physical_cube_grasp()
+    gap = grasp_ctrl.get_finger_gap()
+    f1, f2 = grasp_ctrl.get_actuator_force()
+    lc, rc = grasp_ctrl.get_finger_cube_contact_counts()
+    if grasp_detected:
+        print(f"  Physical grasp detected: cube_contacts=[L:{lc},R:{rc}], gap={gap:.5f}")
+    else:
+        print(f"  No physical cube grasp: cube_contacts=[L:{lc},R:{rc}], gap={gap:.5f}")
+    # Hold: keep position target at center.
     grasp_ctrl.hold_gripper()
-    gripper_closed = True
-    print("  Gripper closed.")
-    print_rope_positions(model, data, "After gripper close")
+    print_cube_positions(model, data, "After gripper close")
 
     # ================================================================
     # STEP 5: Lift (only if gripper closed)
     # ================================================================
-    if gripper_closed:
-        print_status("STEP 5 / 6: Lift rope")
+    if grasp_detected:
+        print_status("STEP 5 / 6: Lift cube")
 
-        lift_pos = grasp_pos.copy()
+        lift_pos = get_gripper_center(
+            data, left_site_for_alignment, right_site_for_alignment
+        )
         lift_pos[2] += 0.15
-        trajectory = ik_solver.solve_with_interpolation(lift_pos, n_steps=200)
+        trajectory = ik_solver.solve_with_interpolation(lift_pos, n_steps=600)
         if trajectory:
-            apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers)
-            print("  Lifted rope.")
+            apply_trajectory(
+                model, data, viewer, trajectory, ik_solver,
+                delay=0.02, markers=markers, grasp_ctrl=grasp_ctrl
+            )
+            lift_contacts = grasp_ctrl.get_finger_cube_contact_counts()
+            grasp_detected = grasp_ctrl.check_physical_cube_grasp()
+            if grasp_detected:
+                print(
+                    f"  Lifted cube with contacts=[L:{lift_contacts[0]},R:{lift_contacts[1]}]."
+                )
+            else:
+                print(
+                    f"  Grasp lost during lift: contacts=[L:{lift_contacts[0]},R:{lift_contacts[1]}]."
+                )
         else:
             print("  WARNING: IK failed for lift.")
-        print_rope_positions(model, data, "After lift")
+            grasp_detected = False
+        print_cube_positions(model, data, "After lift")
 
         # ============================================================
         # STEP 6: Move sideways (20 cm in +y) and release
         # ============================================================
-        print_status("STEP 6 / 6: Move sideways and release")
-
-        ee_pos = ik_solver.get_current_ee_pos()
-        move_target = ee_pos.copy()
-        move_target[1] += 0.20
-
-        trajectory = ik_solver.solve_with_interpolation(move_target, n_steps=200)
-        if trajectory:
-            apply_trajectory(model, data, viewer, trajectory, ik_solver, delay=0.02, markers=markers)
-            print("  Moved to release position.")
+        if not grasp_detected:
+            print_status("STEP 6 / 6: SKIPPED (grasp lost during lift)")
         else:
-            print("  WARNING: IK failed for sideways move.")
+            print_status("STEP 6 / 6: Move sideways and release")
 
-        # Release
-        grasp_ctrl.open_gripper()
-        for _ in range(50):
-            mujoco.mj_step(model, data)
-            if markers:
-                update_markers(viewer, data,
-                               markers['left_site_id'], markers['right_site_id'],
-                               markers['rope_base_id'])
-            viewer.sync()
-        print("  Released rope.")
-        print_rope_positions(model, data, "After release")
+            ee_pos = ik_solver.get_current_ee_pos()
+            move_target = ee_pos.copy()
+            move_target[1] += 0.20
+
+            trajectory = ik_solver.solve_with_interpolation(move_target, n_steps=200)
+            if trajectory:
+                apply_trajectory(
+                    model, data, viewer, trajectory, ik_solver,
+                    delay=0.02, markers=markers, grasp_ctrl=grasp_ctrl
+                )
+                print("  Moved to release position.")
+            else:
+                print("  WARNING: IK failed for sideways move.")
+
+            # Release: position control opens gently.
+            grasp_ctrl.open_gripper()
+            for step_i in range(100):
+                mujoco.mj_step(model, data)
+                if markers:
+                    update_markers(viewer, model, data,
+                                   markers['left_site_id'], markers['right_site_id'],
+                                   )
+                viewer.sync()
+            print("  Released cube.")
+            print_cube_positions(model, data, "After release")
     else:
-        print_status("STEP 5 / 6: SKIPPED (gripper did not close)")
+        print_status("STEP 5 / 6: SKIPPED (grasp not detected)")
         print_status("STEP 6 / 6: SKIPPED")
 
     # --- Return to home ---
     print_status("Returning to home position")
     mujoco.mj_resetData(model, data)
 
-    # 重新设置机器人关节角度
     joint_angles_rad = [0, 0, 0, -1.57079, 0, 1.57079, 0]
+
     for i in range(7):
         jnt_name = f"fr3v2_joint{i+1}"
         jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jnt_name)
         qpos_addr = model.jnt_qposadr[jnt_id]
         data.qpos[qpos_addr] = joint_angles_rad[i]
-        # 同步设置 ctrl，避免 mj_step 时执行器将关节拉回 0
         act_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, jnt_name)
         data.ctrl[act_id] = joint_angles_rad[i]
 
-    # 重新设置绳索位置
-    rope_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free')
-    rope_qpos_addr = model.jnt_qposadr[rope_joint_id]
-    data.qpos[rope_qpos_addr] = 0.6
-    data.qpos[rope_qpos_addr + 1] = 0.0
-    data.qpos[rope_qpos_addr + 2] = 0.108
-    data.qpos[rope_qpos_addr + 3] = 1.0
+    # Reset cube position
+    cube_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'cube_free')
+    cube_qpos_addr = model.jnt_qposadr[cube_joint_id]
+    data.qpos[cube_qpos_addr] = 0.6      # x
+    data.qpos[cube_qpos_addr + 1] = 0.0  # y
+    data.qpos[cube_qpos_addr + 2] = 0.02 # z
+    data.qpos[cube_qpos_addr + 3] = 1.0  # quaternion w=1
 
     mujoco.mj_forward(model, data)
     print("  Home position restored.")
@@ -348,27 +483,25 @@ def main():
     model = mujoco.MjModel.from_xml_path(xml_path)
     data = mujoco.MjData(model)
 
-    # 手动设置初始状态（不使用 keyframe）
     mujoco.mj_resetData(model, data)
 
-    # 设置机器人关节角度 (home: joint4=-90°, joint6=90°)
+    # Set robot joint angles (home: joint4=-90deg, joint6=90deg)
     joint_angles_rad = [0, 0, 0, -1.57079, 0, 1.57079, 0]
     for i in range(7):
         jnt_name = f"fr3v2_joint{i+1}"
         jnt_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, jnt_name)
         qpos_addr = model.jnt_qposadr[jnt_id]
         data.qpos[qpos_addr] = joint_angles_rad[i]
-        # 同步设置 ctrl，避免 mj_step 时执行器将关节拉回 0
         act_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, jnt_name)
         data.ctrl[act_id] = joint_angles_rad[i]
 
-    # 设置绳索位置
-    rope_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'rope_free')
-    rope_qpos_addr = model.jnt_qposadr[rope_joint_id]
-    data.qpos[rope_qpos_addr] = 0.6
-    data.qpos[rope_qpos_addr + 1] = 0.0
-    data.qpos[rope_qpos_addr + 2] = 0.108
-    data.qpos[rope_qpos_addr + 3] = 1.0
+    # Set cube position (dynamic body needs initial position)
+    cube_joint_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, 'cube_free')
+    cube_qpos_addr = model.jnt_qposadr[cube_joint_id]
+    data.qpos[cube_qpos_addr] = 0.6      # x
+    data.qpos[cube_qpos_addr + 1] = 0.0  # y
+    data.qpos[cube_qpos_addr + 2] = 0.02 # z
+    data.qpos[cube_qpos_addr + 3] = 1.0  # quaternion w=1
 
     mujoco.mj_forward(model, data)
 
@@ -386,7 +519,7 @@ def main():
                 state["quit"] = True
 
     print("=" * 60)
-    print("  FR3 Rope Grasp Demo")
+    print("  FR3 Cube Grasp Demo")
     print("=" * 60)
     print("\n  Controls:")
     print("    space  - Start the grasp task")
@@ -404,11 +537,8 @@ def main():
         viewer.cam.elevation = 0
 
         # --- Debug markers: two green spheres ---
-        ee_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_left_site')
         left_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_left_site')
         right_site_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, 'finger_right_site')
-        rope_base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, 'rope_base')
-
         viewer.user_scn.ngeom = 2
         green = np.array([0.0, 1.0, 0.0, 1.0], dtype=np.float64)
 
@@ -421,7 +551,7 @@ def main():
             mat=np.eye(3).flatten(),
             rgba=green,
         )
-        # Marker 1: target rope segment (rope_base)
+        # Marker 1: cube center.
         mujoco.mjv_initGeom(
             viewer.user_scn.geoms[1],
             type=mujoco.mjtGeom.mjGEOM_SPHERE,
@@ -447,31 +577,28 @@ def main():
                 markers = {
                     'left_site_id': left_site_id,
                     'right_site_id': right_site_id,
-                    'rope_base_id': rope_base_id,
                 }
                 run_grasp_task(model, data, viewer, markers=markers)
 
-            # Keep the viewer alive — zero gripper ctrl to prevent drift
+            # Keep the viewer alive: zero gripper ctrl to prevent drift.
             act1_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, 'finger_actuator1')
             act2_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, 'finger_actuator2')
             data.ctrl[act1_id] = 0.0
             data.ctrl[act2_id] = 0.0
             mujoco.mj_step(model, data)
 
-            # Update marker positions and print
-            left_pos = data.site_xpos[left_site_id]
-            right_pos = data.site_xpos[right_site_id]
-            gripper_center = (left_pos + right_pos) / 2.0
-            rope_pos = data.xpos[rope_base_id].copy()
+            # Update marker positions
+            gripper_center = get_gripper_center(data, left_site_id, right_site_id)
+            cube_pos = get_cube_center(model, data)
             viewer.user_scn.geoms[0].pos[:] = gripper_center
-            viewer.user_scn.geoms[1].pos[:] = rope_pos
+            viewer.user_scn.geoms[1].pos[:] = cube_pos
 
             # Print positions every 100 steps
             step_count += 1
             if step_count % 100 == 0:
-                dist = np.linalg.norm(gripper_center - rope_pos)
+                dist = np.linalg.norm(gripper_center - cube_pos)
                 print(f"  EE: [{gripper_center[0]:.4f}, {gripper_center[1]:.4f}, {gripper_center[2]:.4f}]  "
-                      f"Rope: [{rope_pos[0]:.4f}, {rope_pos[1]:.4f}, {rope_pos[2]:.4f}]  "
+                      f"Cube: [{cube_pos[0]:.4f}, {cube_pos[1]:.4f}, {cube_pos[2]:.4f}]  "
                       f"dist={dist:.4f}")
 
             viewer.sync()
