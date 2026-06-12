@@ -2,14 +2,14 @@
 
 Controls the Franka gripper (two finger joints) using position actuators
 with force limiting.  Supports dynamic kp adjustment:
-  - Opening: high kp → fast, reliable full-open
-  - Closing: low kp → gentle, won't fling light objects
+  - Opening: high kp -> fast, reliable full-open
+  - Closing: low kp -> gentle, won't fling light objects
 
 Grasp logic:
   1. Command fingers to close (position target = 0) with gentle kp
-  2. If no object → fingers close fully, force stays ~0
-  3. If object → fingers stop, force rises until hitting forcerange
-  4. Force saturates → grasp successful, constant torque hold
+  2. If no object -> fingers close fully, force stays ~0
+  3. If object -> fingers stop, force rises until hitting forcerange
+  4. Force saturates -> grasp successful, constant torque hold
 """
 
 import numpy as np

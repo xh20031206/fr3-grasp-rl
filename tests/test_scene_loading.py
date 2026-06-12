@@ -30,18 +30,17 @@ def test_scene_has_cube():
     assert cube_found, "场景中未找到正方体"
 
 def test_scene_has_no_rope():
-    """测试场景中不包含绳索（已移除）"""
+    """回归测试：确认场景中不包含已移除的绳索残留"""
     xml_path = os.path.join(os.path.dirname(__file__), "..", "scene.xml")
     model = mujoco.MjModel.from_xml_path(xml_path)
 
-    # 确认没有绳索 body
     rope_found = False
     for i in range(model.nbody):
         name = model.body(i).name
         if "rope" in name.lower() or "seg" in name.lower():
             rope_found = True
             break
-    assert not rope_found, "场景中不应包含绳索"
+    assert not rope_found, "场景中不应包含 rope/seg 相关 body"
 
 def test_scene_has_robot():
     """测试场景中是否包含机器人"""
