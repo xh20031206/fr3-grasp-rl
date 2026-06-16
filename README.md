@@ -8,6 +8,7 @@
 - **参数泛化**：支持刚度、摩擦、尺寸的随机化训练
 - **趋势检测**：滑动窗口趋势分析，预防性检测滑落
 - **自适应力矩**：根据异常状态动态调整抓取力矩
+- **多形状支持**：支持立方体、球体、圆柱体等多种形状（待训练验证）
 
 ## 环境要求
 
@@ -29,8 +30,8 @@ pip install -r requirements.txt
 ```
 Fr3_touch/
 ├── cube_grasp_rl_env.py      # 主训练环境
-├── multi_shape_grasp_env.py  # 多形状训练环境
-├── object_manager.py         # 物体管理器
+├── multi_shape_grasp_env.py  # 多形状训练环境（待验证）
+├── object_manager.py         # 物体管理器（待验证）
 ├── rl_agent.py               # RL代理 (SAC)
 ├── train.py                  # 训练脚本
 ├── grasp_controller.py       # 抓取控制器
@@ -39,9 +40,9 @@ Fr3_touch/
 ├── tactile_sensor.py         # 触觉传感器
 ├── scene.xml                 # 场景文件
 ├── fr3v2.xml                 # 机器人模型
-├── multi_object.xml          # 多形状物体定义
-├── demo_multi_shape.py       # 多形状演示
-├── demo_sphere.py            # 球体演示
+├── multi_object.xml          # 多形状物体定义（待验证）
+├── demo_multi_shape.py       # 多形状演示（待验证）
+├── demo_sphere.py            # 球体演示（待验证）
 ├── demo_sensors.py           # 传感器演示
 ├── docs/                     # 文档
 ├── models/                   # 训练模型
@@ -82,14 +83,14 @@ python train.py --mode evaluate --model ./models/stage4_flexible_grasp_lift/fina
 ## 可视化
 
 ```bash
-# 多形状演示
-python demo_multi_shape.py
-
-# 球体演示
-python demo_sphere.py
-
 # 传感器位置演示
 python demo_sensors.py
+
+# 多形状演示（待验证）
+python demo_multi_shape.py
+
+# 球体演示（待验证）
+python demo_sphere.py
 ```
 
 ## 状态空间 (24维)
@@ -135,6 +136,8 @@ python demo_sensors.py
 | 刚度 | 100 - 50,000 | N/m |
 | 摩擦 | 0.5 - 3.0 | - |
 | 尺寸(半边长) | 0.018 - 0.022 | m |
+
+**注**：当前训练仅针对立方体进行参数泛化，多形状泛化（球体、圆柱体等）尚未经过训练验证。
 
 ## 许可证
 
