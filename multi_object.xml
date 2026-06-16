@@ -1,0 +1,88 @@
+<mujoco model="multi_object">
+    <!-- 多形状物体定义 -->
+    <!-- 每种形状单独定义，通过注释切换使用 -->
+
+    <asset>
+        <material name="soft_cube_mat" rgba="0.9 0.3 0.3 0.9" specular="0.3" shininess="0.3"/>
+        <material name="sphere_mat" rgba="0.3 0.7 0.9 0.9" specular="0.5" shininess="0.5"/>
+        <material name="cylinder_mat" rgba="0.3 0.9 0.5 0.9" specular="0.4" shininess="0.4"/>
+        <material name="small_cube_mat" rgba="0.9 0.9 0.3 0.9" specular="0.3" shininess="0.3"/>
+        <material name="large_cube_mat" rgba="0.7 0.3 0.9 0.9" specular="0.3" shininess="0.3"/>
+    </asset>
+
+    <!-- ==================== 立方体 (默认) ==================== -->
+    <body name="cube" pos="0.6 0 0.02">
+        <freejoint name="cube_free"/>
+        <inertial mass="0.1" pos="0 0 0" diaginertia="2.67e-5 2.67e-5 2.67e-5"/>
+        <geom name="cube_geom" type="box" size="0.02 0.02 0.02" material="soft_cube_mat"
+              condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
+              friction="2.0 0.005 0.0001"/>
+    </body>
+
+    <!-- ==================== 球体 ==================== -->
+    <!--
+    <body name="sphere" pos="0.6 0 0.02">
+        <freejoint name="sphere_free"/>
+        <inertial mass="0.1" pos="0 0 0" diaginertia="2.67e-5 2.67e-5 2.67e-5"/>
+        <geom name="sphere_geom" type="sphere" size="0.02" material="sphere_mat"
+              condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
+              friction="2.0 0.005 0.0001"/>
+    </body>
+    -->
+
+    <!-- ==================== 圆柱体 ==================== -->
+    <!--
+    <body name="cylinder" pos="0.6 0 0.02">
+        <freejoint name="cylinder_free"/>
+        <inertial mass="0.1" pos="0 0 0" diaginertia="2.67e-5 2.67e-5 2.67e-5"/>
+        <geom name="cylinder_geom" type="cylinder" size="0.02 0.02" material="cylinder_mat"
+              condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
+              friction="2.0 0.005 0.0001"/>
+    </body>
+    -->
+
+    <!-- ==================== 小立方体 ==================== -->
+    <!--
+    <body name="small_cube" pos="0.6 0 0.015">
+        <freejoint name="small_cube_free"/>
+        <inertial mass="0.05" pos="0 0 0" diaginertia="1.0e-5 1.0e-5 1.0e-5"/>
+        <geom name="small_cube_geom" type="box" size="0.015 0.015 0.015" material="small_cube_mat"
+              condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
+              friction="2.0 0.005 0.0001"/>
+    </body>
+    -->
+
+    <!-- ==================== 大立方体 ==================== -->
+    <!--
+    <body name="large_cube" pos="0.6 0 0.025">
+        <freejoint name="large_cube_free"/>
+        <inertial mass="0.15" pos="0 0 0" diaginertia="5.0e-5 5.0e-5 5.0e-5"/>
+        <geom name="large_cube_geom" type="box" size="0.025 0.025 0.025" material="large_cube_mat"
+              condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
+              friction="2.0 0.005 0.0001"/>
+    </body>
+    -->
+
+    <!-- ==================== 长方体 ==================== -->
+    <!--
+    <body name="rectangular" pos="0.6 0 0.02">
+        <freejoint name="rectangular_free"/>
+        <inertial mass="0.1" pos="0 0 0" diaginertia="3.0e-5 2.0e-5 2.0e-5"/>
+        <geom name="rectangular_geom" type="box" size="0.03 0.02 0.02" material="soft_cube_mat"
+              condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
+              friction="2.0 0.005 0.0001"/>
+    </body>
+    -->
+
+    <!-- ==================== 椭球体 ==================== -->
+    <!--
+    <body name="ellipsoid" pos="0.6 0 0.02">
+        <freejoint name="ellipsoid_free"/>
+        <inertial mass="0.1" pos="0 0 0" diaginertia="2.5e-5 2.0e-5 2.0e-5"/>
+        <geom name="ellipsoid_geom" type="ellipsoid" size="0.025 0.02 0.02" material="sphere_mat"
+              condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
+              friction="2.0 0.005 0.0001"/>
+    </body>
+    -->
+
+</mujoco>

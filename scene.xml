@@ -15,22 +15,40 @@
       markrgb="0.8 0.8 0.8" width="300" height="300"/>
     <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
     <material name="cube_mat" rgba="0.25 0.55 0.85 0.95" specular="0.5" shininess="0.5"/>
+    <material name="soft_cube_mat" rgba="0.9 0.3 0.3 0.9" specular="0.3" shininess="0.3"/>
   </asset>
-
 
   <worldbody>
     <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
     <light pos="1 -1 2" dir="-1 1 -1" diffuse="0.4 0.4 0.4"/>
     <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
 
-    <!-- 正方体: 边长 0.04m (4cm), 放在机械臂右侧 (动态物体, 有质量以便夹爪抓取) -->
+    <!-- 柔性正方体: 边长 0.04m (4cm), 刚度可调 -->
     <body name="cube" pos="0.6 0 0.02">
       <freejoint name="cube_free"/>
       <inertial mass="0.1" pos="0 0 0" diaginertia="2.67e-5 2.67e-5 2.67e-5"/>
-      <geom name="cube_geom" type="box" size="0.02 0.02 0.02" material="cube_mat"
-            condim="6" solref="0.002 1" solimp="0.95 0.99 0.002 0.5 2"
+      <geom name="cube_geom" type="box" size="0.02 0.02 0.02" material="soft_cube_mat"
+            condim="6" solref="0.01 1" solimp="0.95 0.99 0.002 0.5 2"
             friction="2.0 0.005 0.0001"/>
     </body>
 
   </worldbody>
+
+  <!-- 触觉传感器定义 -->
+  <sensor>
+    <!-- 夹爪指尖触觉传感器 (集成在碰撞体中) -->
+    <!-- 左手指 5 个传感器点 -->
+    <touch name="touch_left_center" site="left_touch_center"/>
+    <touch name="touch_left_top" site="left_touch_top"/>
+    <touch name="touch_left_bottom" site="left_touch_bottom"/>
+    <touch name="touch_left_left" site="left_touch_left"/>
+    <touch name="touch_left_right" site="left_touch_right"/>
+    <!-- 右手指 5 个传感器点 -->
+    <touch name="touch_right_center" site="right_touch_center"/>
+    <touch name="touch_right_top" site="right_touch_top"/>
+    <touch name="touch_right_bottom" site="right_touch_bottom"/>
+    <touch name="touch_right_left" site="right_touch_left"/>
+    <touch name="touch_right_right" site="right_touch_right"/>
+  </sensor>
+
 </mujoco>

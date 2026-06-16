@@ -19,6 +19,9 @@ import mujoco
 class GraspController:
     """Position-controlled gripper with force-limited holding.
 
+    由于使用耦合约束，只需要控制 finger_actuator1
+    finger_actuator2 会自动跟随（方向相反）
+
     Parameters
     ----------
     model : mujoco.MjModel
@@ -28,7 +31,7 @@ class GraspController:
     """
 
     # Gripper configuration
-    FINGER_ACTUATOR_NAMES = ("finger_actuator1", "finger_actuator2")
+    FINGER_ACTUATOR_NAME = "finger_actuator1"
     FINGER_OPEN = 0.04   # meters — open position target
     FINGER_CLOSE = 0.0   # meters — closed position target (fingers at center)
 
@@ -41,20 +44,13 @@ class GraspController:
         self.model = model
         self.data = data
 
-        # Resolve gripper actuator IDs
+        # Resolve gripper actuator ID (只使用一个执行器)
         self._finger_act1_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, self.FINGER_ACTUATOR_NAMES[0]
-        )
-        self._finger_act2_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, self.FINGER_ACTUATOR_NAMES[1]
+            self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, self.FINGER_ACTUATOR_NAME
         )
         if self._finger_act1_id < 0:
             raise ValueError(
-                f"Actuator '{self.FINGER_ACTUATOR_NAMES[0]}' not found in model"
-            )
-        if self._finger_act2_id < 0:
-            raise ValueError(
-                f"Actuator '{self.FINGER_ACTUATOR_NAMES[1]}' not found in model"
+                f"Actuator '{self.FINGER_ACTUATOR_NAME}' not found in model"
             )
 
     # ------------------------------------------------------------------
@@ -62,7 +58,10 @@ class GraspController:
     # ------------------------------------------------------------------
 
     def set_kp(self, kp: float):
-        """Set the position gain (kp) for both finger actuators.
+        """Set the position gain (kp) for the finger actuator.
+
+        由于使用耦合约束，只需要设置 finger_actuator1 的 kp
+        finger_actuator2 会自动跟随
 
         High kp → fast response (good for opening).
         Low kp → gentle motion (good for closing on light objects).
@@ -76,19 +75,22 @@ class GraspController:
 
         We update gainprm[0] and biasprm[1] (not biasprm[0]).
         """
-        for act_id in (self._finger_act1_id, self._finger_act2_id):
-            self.model.actuator_gainprm[act_id, 0] = kp
-            self.model.actuator_biasprm[act_id, 1] = -kp
+        self.model.actuator_gainprm[self._finger_act1_id, 0] = kp
+        self.model.actuator_biasprm[self._finger_act1_id, 1] = -kp
 
     # ------------------------------------------------------------------
     # Gripper control
     # ------------------------------------------------------------------
 
     def open_gripper(self):
-        """Open the gripper to fully open position (high kp for speed)."""
+        """Open the gripper to fully open position (high kp for speed).
+
+        由于使用耦合约束，只需要控制 finger_actuator1
+        finger_actuator2 会自动跟随（方向相反）
+        """
         self.set_kp(self.KP_OPEN)
         self.data.ctrl[self._finger_act1_id] = self.FINGER_OPEN
-        self.data.ctrl[self._finger_act2_id] = -self.FINGER_OPEN
+        # finger_actuator2 通过耦合约束自动跟随
 
     def close_gripper(self):
         """Close the gripper gently (low kp).
@@ -97,10 +99,13 @@ class GraspController:
         (position control).  Once fingers contact an object and the
         force hits the forcerange cap, the actuator automatically
         degrades to constant-torque mode — gentle, stable grip.
+
+        由于使用耦合约束，只需要控制 finger_actuator1
+        finger_actuator2 会自动跟随（方向相反）
         """
         self.set_kp(self.KP_CLOSE)
         self.data.ctrl[self._finger_act1_id] = self.FINGER_CLOSE
-        self.data.ctrl[self._finger_act2_id] = self.FINGER_CLOSE
+        # finger_actuator2 通过耦合约束自动跟随
 
     # kp for holding — much higher than closing to maintain grip during lift
     KP_HOLD = 8000.0
@@ -122,12 +127,14 @@ class GraspController:
 
         Without PAST_CENTER (ctrl=0):
           qpos=0.004 → -32N,  qpos=0.002 → -16N,   qpos=0 → 0N  ← FAILS!
+
+        由于使用耦合约束，只需要控制 finger_actuator1
+        finger_actuator2 会自动跟随（方向相反）
         """
         self.set_kp(self.KP_HOLD)
         # finger_joint1: axis +y, inward force = negative
         self.data.ctrl[self._finger_act1_id] = -self.PAST_CENTER
-        # finger_joint2: axis -y, inward force = positive
-        self.data.ctrl[self._finger_act2_id] = self.PAST_CENTER
+        # finger_actuator2 通过耦合约束自动跟随
 
     # ------------------------------------------------------------------
     # Grasp state detection
@@ -149,11 +156,14 @@ class GraspController:
             return -1.0
 
     def get_actuator_force(self) -> tuple:
-        """Get the current actuator forces (N·m) for both finger actuators."""
-        return (
-            float(self.data.actuator_force[self._finger_act1_id]),
-            float(self.data.actuator_force[self._finger_act2_id]),
-        )
+        """Get the current actuator forces (N·m) for finger actuators.
+
+        由于使用耦合约束，只返回 finger_actuator1 的力
+        finger_actuator2 的力是相等的（方向相反）
+        """
+        force1 = float(self.data.actuator_force[self._finger_act1_id])
+        # 由于耦合约束，两个手指力相等，方向相反
+        return (force1, -force1)
 
     def get_finger_cube_contact_counts(self) -> tuple:
         """Return real MuJoCo contact counts between each finger and the cube."""
@@ -237,10 +247,10 @@ class GraspController:
         """Get the midpoint between the two finger tips."""
         try:
             left_id = mujoco.mj_name2id(
-                self.model, mujoco.mjtObj.mjOBJ_SITE, "finger_left_site"
+                self.model, mujoco.mjtObj.mjOBJ_SITE, "left_touch_center"
             )
             right_id = mujoco.mj_name2id(
-                self.model, mujoco.mjtObj.mjOBJ_SITE, "finger_right_site"
+                self.model, mujoco.mjtObj.mjOBJ_SITE, "right_touch_center"
             )
             left_pos = self.data.site_xpos[left_id]
             right_pos = self.data.site_xpos[right_id]

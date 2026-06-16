@@ -30,3 +30,26 @@ Thumbs.db
 *.mjlog
 *.mjcf~
 MUJOCO_LOG.TXT
+
+# 训练日志和模型
+logs/
+models/
+*.zip
+*.pkl
+
+# LaTeX 编译文件
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+
+# 可视化缓存
+*.mp4
+*.gif
+*.png
+*.jpg

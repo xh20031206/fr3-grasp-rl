@@ -34,7 +34,7 @@ class IKSolver:
         self,
         model: mujoco.MjModel,
         data: mujoco.MjData,
-        ee_site_name: str = "finger_left_site",
+        ee_site_name: str = "left_touch_center",
         max_iter: int = 100,
         tolerance: float = 0.001,
         damping: float = 0.1,
@@ -55,10 +55,10 @@ class IKSolver:
 
         # Resolve both finger sites for gripper center computation
         self._left_site_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_SITE, "finger_left_site"
+            self.model, mujoco.mjtObj.mjOBJ_SITE, "left_touch_center"
         )
         self._right_site_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_SITE, "finger_right_site"
+            self.model, mujoco.mjtObj.mjOBJ_SITE, "right_touch_center"
         )
 
         # Resolve joint IDs and qpos addresses for the 7 arm joints

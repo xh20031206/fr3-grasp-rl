@@ -172,6 +172,19 @@
                                   solref="0.002 1" solimp="0.95 0.99 0.002 0.5 2"
                                   friction="2.0 0.005 0.0001"
                                   rgba="1 0 0 0.6" group="1"/>
+                            <!-- 左手指触觉传感器点 (内表面 - 面向物体的一面) -->
+                            <!-- 碰撞体: pos=(0, 0.002, 0.0448), size=(0.0062, 0.003, 0.0092) -->
+                            <!-- 内表面在 y=0.002+0.003=0.005 (面向物体的方向) -->
+                            <!-- 中心点 -->
+                            <site name="left_touch_center" pos="0 0.005 0.0448" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 上方点 -->
+                            <site name="left_touch_top" pos="0 0.005 0.054" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 下方点 -->
+                            <site name="left_touch_bottom" pos="0 0.005 0.0356" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 左侧点 -->
+                            <site name="left_touch_left" pos="-0.004 0.005 0.0448" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 右侧点 -->
+                            <site name="left_touch_right" pos="0.004 0.005 0.0448" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
                             <site name="finger_left_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
                           <body name="right_finger" pos="0 -0.005 0.0584" quat="0 0 0 1">
@@ -184,6 +197,20 @@
                                   solref="0.002 1" solimp="0.95 0.99 0.002 0.5 2"
                                   friction="2.0 0.005 0.0001"
                                   rgba="1 0 0 0.6" group="1"/>
+                            <!-- 右手指触觉传感器点 (内表面 - 面向物体的一面) -->
+                            <!-- 碰撞体: pos=(0, 0.002, 0.0448), size=(0.0062, 0.003, 0.0092) -->
+                            <!-- 内表面在 y=0.002-0.003=-0.001 (面向物体的方向) -->
+                            <!-- 传感器布局调整：更集中，确保与物体接触 -->
+                            <!-- 中心点 -->
+                            <site name="right_touch_center" pos="0 -0.001 0.04" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 上方点 -->
+                            <site name="right_touch_top" pos="0 -0.001 0.045" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 下方点 -->
+                            <site name="right_touch_bottom" pos="0 -0.001 0.035" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 左侧点 -->
+                            <site name="right_touch_left" pos="-0.004 -0.001 0.04" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
+                            <!-- 右侧点 -->
+                            <site name="right_touch_right" pos="0.004 -0.001 0.04" size="0.002" rgba="0 1 0 0.8" type="sphere"/>
                             <site name="finger_right_site" pos="0 0 0.05" size="0.004" rgba="0 1 0 1" type="sphere"/>
                           </body>
                         </body>
@@ -207,13 +234,23 @@
     <position class="fr3v2" name="fr3v2_joint5" joint="fr3v2_joint5" kp="2000" kv="200"/>
     <position class="fr3v2" name="fr3v2_joint6" joint="fr3v2_joint6" kp="2000" kv="200"/>
     <position class="fr3v2" name="fr3v2_joint7" joint="fr3v2_joint7" kp="2000" kv="200"/>
-    <!-- Franka Hand gripper: position + force-limited mode
+    <!-- Franka Hand gripper: 使用单个执行器控制两个手指
+         通过相等约束强制两个手指对称运动
          kp is set dynamically by GraspController
          kv=2: smooth damping
          forcerange=[-80, 80]: increased for stronger grip on cube -->
     <position name="finger_actuator1" joint="finger_joint1" kp="20" kv="2" forcerange="-80 80"/>
-    <position name="finger_actuator2" joint="finger_joint2" kp="20" kv="2" forcerange="-80 80"/>
+    <!-- finger_actuator2 通过相等约束自动跟随 finger_actuator1 -->
   </actuator>
+
+  <!-- 夹爪耦合约束：强制两个手指对称运动 -->
+  <equality>
+    <!-- 相等约束：两个手指关节位置相等，但方向相反 -->
+    <!-- polycoef[0] + polycoef[1]*joint1 + polycoef[2]*joint1^2 + ... = joint2 -->
+    <!-- 这里设置为 joint2 = -joint1，即 polycoef = [0, -1, 0, 0, 0] -->
+    <joint joint1="finger_joint1" joint2="finger_joint2"
+           polycoef="0 -1 0 0 0"/>
+  </equality>
 
   <contact>
     <exclude body1="hand" body2="left_finger"/>
@@ -221,7 +258,9 @@
   </contact>
 
   <keyframe>
-    <key name="home" qpos="0 0 0 -1.57079 0 1.57079 0.0 0 0" ctrl="0 0 0 -1.57079 0 1.57079 0.0 0 0"/>
+    <!-- qpos: 7个手臂关节 + 2个夹爪关节 = 9个 -->
+    <!-- ctrl: 7个手臂执行器 + 1个夹爪执行器 = 8个 -->
+    <key name="home" qpos="0 0 0 -1.57079 0 1.57079 0.0 0 0" ctrl="0 0 0 -1.57079 0 1.57079 0.0 0"/>
   </keyframe>
 
 </mujoco>

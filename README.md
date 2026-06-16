@@ -1,11 +1,22 @@
-# FR3 Cube Grasp — MuJoCo 仿真
+# 柔性物体抓取强化学习训练环境
 
-基于 MuJoCo 的 Franka Research 3 (FR3) 机器人方块抓取仿真项目。包含完整的 FR3 臂 + Franka Hand 并指夹爪模型，实现了从 IK 求解、夹爪控制到完整抓取流程的端到端仿真。
+基于MuJoCo仿真环境，构建了一套**纯触觉感知**的强化学习训练框架，实现对不同刚度、摩擦、尺寸物体的稳定抓取。
+
+## 核心特点
+
+- **纯触觉感知**：仅依赖夹爪触觉传感器，不使用物体状态信息
+- **参数泛化**：支持刚度、摩擦、尺寸的随机化训练
+- **趋势检测**：滑动窗口趋势分析，预防性检测滑落
+- **自适应力矩**：根据异常状态动态调整抓取力矩
 
 ## 环境要求
 
-- Python 3.8+
-- MuJoCo 3.1.3+
+- Python 3.10+
+- MuJoCo 2.3+
+- Stable-Baselines3
+- Gymnasium
+- NumPy
+- PyTorch (CUDA)
 
 ## 安装
 
@@ -13,58 +24,124 @@
 pip install -r requirements.txt
 ```
 
-## 使用
-
-```bash
-python cube_grasp_demo.py
-```
-
-| 按键 | 功能 |
-|------|------|
-| `space` | 开始抓取任务 |
-| `q` | 退出 |
-
-抓取流程 6 步：打开夹爪 → 移动到方块上方 → 下降 → 关闭夹爪 → 抬起方块 → 侧移释放
-
 ## 项目结构
 
 ```
-├── cube_grasp_demo.py     # 主程序（交互式抓取演示）
-├── ik_solver.py           # IK 求解器（Jacobian 阻尼最小二乘法）
-├── grasp_controller.py    # 夹爪控制 + 抓取状态检测
-├── fr3v2.xml              # FR3 机器人 + Franka Hand MJCF 模型
-├── scene.xml              # 仿真场景（地板、方块）
-├── assets/                # 网格文件（OBJ/STL）
-├── tests/                 # 单元测试
-├── requirements.txt
-└── LICENSE                # Apache-2.0
+Fr3_touch/
+├── cube_grasp_rl_env.py      # 主训练环境
+├── multi_shape_grasp_env.py  # 多形状训练环境
+├── object_manager.py         # 物体管理器
+├── rl_agent.py               # RL代理 (SAC)
+├── train.py                  # 训练脚本
+├── grasp_controller.py       # 抓取控制器
+├── ik_solver.py              # IK求解器
+├── soft_cube.py              # 柔性立方体
+├── tactile_sensor.py         # 触觉传感器
+├── scene.xml                 # 场景文件
+├── fr3v2.xml                 # 机器人模型
+├── multi_object.xml          # 多形状物体定义
+├── demo_multi_shape.py       # 多形状演示
+├── demo_sphere.py            # 球体演示
+├── demo_sensors.py           # 传感器演示
+├── docs/                     # 文档
+├── models/                   # 训练模型
+├── logs/                     # 训练日志
+├── requirements.txt          # 依赖
+├── LICENSE                   # 许可证
+└── .gitignore                # git忽略
 ```
 
-## 核心模块
+## 训练流程
 
-| 模块 | 功能 |
-|------|------|
-| `IKSolver` | 基于 Jacobian 的阻尼最小二乘 IK 求解，支持关节限位裁剪和轨迹插值 |
-| `GraspController` | 夹爪开合控制、方块抓取点计算、基于物理接触的抓取检测 |
+### 阶段1: 刚性物体夹取
+```bash
+python train.py --mode grasp --timesteps 50000
+```
 
-## 夹爪设计
+### 阶段2: 刚性物体夹取+抬起
+```bash
+python train.py --mode grasp_lift --timesteps 100000 --model ./models/stage1_grasp/final_model
+```
 
-Franka Hand 并指夹爪的关键配置：
+### 阶段3: 柔性物体夹取（参数泛化）
+```bash
+python train.py --mode flexible_grasp --timesteps 100000 --model ./models/stage2_grasp_lift/final_model
+```
 
-- **关节类型**：两个滑动关节（`finger_joint1`、`finger_joint2`），沿 Y 轴，行程 0~4cm
-- **驱动方式**：两个独立 position 驱动器，对称控制（`ctrl[7]`、`ctrl[8]` 设相同目标值）
-- **动态 kp**：打开时 kp=30（快速），关闭时 kp=800（温和），保持时 kp=8000（强力）
+### 阶段4: 柔性物体抓取+抬起（推荐）
+```bash
+python train.py --mode flexible_grasp_lift --timesteps 200000 --model ./models/stage3_flexible_grasp/final_model
+```
 
-## 测试
+## 评估
 
 ```bash
-python -m pytest tests/ -v
+python train.py --mode evaluate --model ./models/stage4_flexible_grasp_lift/final_model --flexible
 ```
 
-## 模型来源
+## 可视化
 
-基于 [Franka Robotics](https://franka.de) 官方 URDF 描述转换而来，参考 [franka_description](https://github.com/frankaemika/franka_description) v1.0.1。
+```bash
+# 多形状演示
+python demo_multi_shape.py
 
-## License
+# 球体演示
+python demo_sphere.py
 
-[Apache-2.0](LICENSE)
+# 传感器位置演示
+python demo_sensors.py
+```
+
+## 状态空间 (24维)
+
+| 维度 | 内容 | 说明 |
+|------|------|------|
+| 1-10 | 触觉信息 | 左右手指各5个传感器点法向力 |
+| 11-12 | 夹爪状态 | 手指间距 + 当前位置 |
+| 13-14 | 当前力矩 | 左右手指力矩 |
+| 15-24 | 触觉差分 | 前后帧触觉值变化率 |
+
+## 动作空间 (1维)
+
+- 力矩控制 [-1, 1]
+- 直接力矩控制，不通过kp间接控制
+- 最小力矩保证，防止滑落
+
+## 奖励函数
+
+| 项目 | 条件 | 奖励 |
+|------|------|------|
+| 首次接触 | 首次检测到接触力 | +1.0 |
+| 抓取成功 | 两指均有接触 | +10.0 |
+| 稳定夹持 | 持续抓取 | +0.3/步 |
+| 抬起奖励 | 物体抬起 | +1.0/步 |
+| 异常惩罚 | 检测到异常 | -0.5/次 |
+| 掉落惩罚 | 物体掉落 | -10.0 |
+
+## 滑落检测
+
+采用**滑动窗口趋势分析**（窗口大小10步）：
+
+1. **触觉力趋势**：力持续下降 → 可能滑落
+2. **指间距趋势**：间距持续增大 → 物体在滑出
+3. **力矩变化率**：突然大幅变化 → 异常
+4. **触觉信号梯度**：高频振动 → 滑移
+5. **CoP压力中心**：触觉中心下移 → 平行滑动
+
+## 参数随机化
+
+| 参数 | 范围 | 单位 |
+|------|------|------|
+| 刚度 | 100 - 50,000 | N/m |
+| 摩擦 | 0.5 - 3.0 | - |
+| 尺寸(半边长) | 0.018 - 0.022 | m |
+
+## 许可证
+
+本项目仅供学术研究使用。
+
+## 参考文献
+
+- [MuJoCo](https://mujoco.org/)
+- [Stable-Baselines3](https://stable-baselines3.readthedocs.io/)
+- [SAC Algorithm](https://arxiv.org/abs/1801.01290)
